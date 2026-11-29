@@ -1,0 +1,39 @@
+{
+  "project_info": {
+    "project_number": "170799273086",
+    "project_id": "my-money-1a67e",
+    "storage_bucket": "my-money-1a67e.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:170799273086:android:936c3c472475c29de5b42f",
+        "android_client_info": {
+          "package_name": "com.abosanad.balata"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "170799273086-gqsoif1r1e8jnljum1hg6u33645nvahs.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDMgrTrQ4_vS_ZfyloA-TZe0DCTW2HOO9k"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "170799273086-gqsoif1r1e8jnljum1hg6u33645nvahs.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
