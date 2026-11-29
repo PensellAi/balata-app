@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">بلاطة</string>
+    <string name="title_activity_main">بلاطة</string>
+    <string name="package_name">com.abosanad.balata</string>
+    <string name="custom_url_scheme">com.abosanad.balata</string>
+</resources>

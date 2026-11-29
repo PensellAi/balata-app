@@ -1,0 +1,24 @@
+{
+  "appId": "com.abosanad.balata",
+  "appName": "بلاطة",
+  "webDir": "www",
+  "server": {
+    "url": "https://balata-app.web.app/app/",
+    "androidScheme": "https",
+    "allowNavigation": ["balata-app.web.app", "*.googleapis.com", "*.gstatic.com"]
+  },
+  "android": {
+    "backgroundColor": "#00a86b"
+  },
+  "plugins": {
+    "FirebaseAuthentication": {
+      "skipNativeAuth": true,
+      "providers": ["google.com"]
+    },
+    "SplashScreen": {
+      "launchShowDuration": 600,
+      "backgroundColor": "#00a86b",
+      "showSpinner": false
+    }
+  }
+}
