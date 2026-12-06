@@ -16,7 +16,7 @@ let MODEL=null,MODEL_AT=0;
 
 /* newest Gemini model that can hold a live voice conversation */
 async function pickModel(ai){if(MODEL&&Date.now()-MODEL_AT<6*3600e3)return MODEL;
- const ok=[];try{const pager=await ai.models.list({config:{pageSize:200}});for await(const m of pager){const a=m.supportedActions||[];if(a.includes('bidiGenerateContent'))ok.push(m.name)}}catch(e){}
+ const ok=[];try{const pager=await ai.models.list({config:{pageSize:200}});for await(const m of pager){const a=m.supportedActions||[];if(a.includes('bidiGenerateContent')&&/gemini/.test(m.name)&&!/translate|thinking|lyria|exp|tts|image/.test(m.name))ok.push(m.name)}}catch(e){}
  const score=n=>{const v=(n.match(/gemini-(\d+(?:\.\d+)?)/)||[])[1];return(+v||0)*100+(/native-audio/.test(n)?20:0)+(/live/.test(n)?10:0)-(/preview/.test(n)?0:0)-(/exp|lite/.test(n)?30:0)};
  ok.sort((a,b)=>score(b)-score(a));MODEL=ok[0]||'models/gemini-2.5-flash-native-audio-preview-09-2025';MODEL_AT=Date.now();return MODEL}
 
