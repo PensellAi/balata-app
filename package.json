@@ -7,9 +7,10 @@
     "sync": "cap sync android"
   },
   "dependencies": {
+    "@capacitor-community/speech-recognition": "^8.0.0",
+    "@capacitor-firebase/authentication": "^8.0.0",
     "@capacitor/android": "^8.0.0",
     "@capacitor/core": "^8.0.0",
-    "@capacitor-firebase/authentication": "^8.0.0",
     "@capacitor/splash-screen": "^8.0.0",
     "@capacitor/status-bar": "^8.0.0",
     "firebase": "^12.6.0"
