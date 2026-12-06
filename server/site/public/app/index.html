@@ -316,7 +316,7 @@ const PER='__per',OPEN='__open',NEW='__new';
 const DEFAULT_CFG={companies:['Pensell','Mediabuing','Freelancing','Alezz','تصوير'],personalCats:['أكل','شرب','علاج','مواصلات','إيجار','أقساط','جمعية'],locs:[{id:'cash',name:'كاش',unit:'egp'},{id:'vf_ahmed',name:'فودافون كاش أحمد',unit:'egp'},{id:'vf_esraa',name:'فودافون كاش إسراء',unit:'egp'},{id:'ip_qnb',name:'إنستاباي البنك القطري',unit:'egp'},{id:'ip_cib',name:'إنستاباي CIB',unit:'egp'},{id:'gold',name:'سبايك دهب',unit:'g'}],allowed:['__OWNER_EMAIL__'],admins:['__OWNER_EMAIL__'],goldPrice:0,p2vf:'vf_esraa'};
 let A=null,cfg=null,txs=[],base=undefined,old={},txUnsub=null,txFrom=null,rolled=false,txReady=false,debts=[],months={},learn={},inbox=[],secret=null,myId=null,canEdit=false,ok=false,started=false,syncing=false,synced=false,lastSync='';
 let txSeen=false,debtsReady=false,billsReady=false;
-const APPV='35';
+const APPV='36';
 /* self-update: if the server has a newer build than this screen, drop every cache and reload once (Android WebView keeps old copies) */
 async function verCheck(){try{const r=await fetch('/version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();if(!j.v||String(j.v)===APPV)return;
  const k='balata_upd_'+j.v;if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,'1');
@@ -1499,7 +1499,7 @@ function say(text,btns,card){BOT.log.push({b:1,text,btns:btns||null,card:card||n
 function drawBot(){const el=$('#bot');if(!el||!BOT.on)return;const keep=$('#bin')?.value||'';const hadF=document.activeElement&&document.activeElement.id==='bin';
  el.innerHTML=`<div class="bot-bg" data-ba="hang"></div><div class="bot-p"><div class="bot-h"><div class="bot-av">${tileSVG('mini','b')}</div><div class="bot-ti"><b>${esc(BT('بلاطة','بلاطة','Balata'))}</b><span>${esc(BOT.lis?BT('بتسمعك… اتكلم','تستمع إليك… تحدّث','Listening… go ahead'):BOT.talk?BT('بتتكلم…','تتحدث…','Speaking…'):AI.st==='connecting'?BT('بتتصل…','تتصل…','Connecting…'):BT('مساعدتك في الفلوس','مساعدتك المالية','Your money assistant'))}</span></div>
  <button class="bot-ib" data-ba="voice" aria-label="voice">${botP().voice&&(aiOn()||canVoice())?'🔊':'🔇'}</button><button class="bot-ib" data-ba="manual" aria-label="manual" title="${esc(BT('تسجيل يدوي','تسجيل يدوي','Manual entry'))}">✍️</button><button class="bot-ib" data-ba="hang" aria-label="close">✕</button></div>
- <div class="bot-log" id="blog">${BOT.log.map((m,i)=>m.typing?`<div class="bm bb ty"><i></i><i></i><i></i></div>`:`<div class="bm ${m.b?'bb':'bu'}">${esc(m.text)}${m.card?`<div class="bcard">${m.card}</div>`:''}</div>${m.btns&&i===BOT.log.length-1?`<div class="bbtns">${m.btns.map(([l,a,v])=>`<button class="bch ${a==='ok'?'go':''}" data-ba="${esc(a)}" data-bv="${esc(v??'')}">${esc(l)}</button>`).join('')}</div>`:''}`).join('')}${BOT.im?`<div class="bm bu im">${esc(BOT.im)}</div>`:''}</div>
+ <div class="bot-log" id="blog">${BOT.log.map((m,i)=>m.typing?`<div class="bm bb ty"><i></i><i></i><i></i></div>`:`<div class="bm ${m.b?'bb':'bu'}" data-li="${i}">${esc(m.text)}${m.card?`<div class="bcard">${m.card}</div>`:''}</div>${m.btns&&i===BOT.log.length-1?`<div class="bbtns">${m.btns.map(([l,a,v])=>`<button class="bch ${a==='ok'?'go':''}" data-ba="${esc(a)}" data-bv="${esc(v??'')}">${esc(l)}</button>`).join('')}</div>`:''}`).join('')}${BOT.im?`<div class="bm bu im">${esc(BOT.im)}</div>`:''}</div>
  <div class="bot-in">${HASMIC()||aiOn()?`<button class="bmic ${BOT.lis?'on':''}" data-ba="mic" aria-label="mic"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>`:''}<input id="bin" autocomplete="off" enterkeyhint="send" placeholder="${esc(BOT.st?.need==='name'?BT('اكتب اسمك','اكتب اسمك','Your name'):BT('اكتب لبلاطة… مثلًا: صرفت ٢٠٠ على أكل','اكتب لبلاطة… مثلًا: صرفت ٢٠٠ على طعام','Message Balata… e.g. spent 200 on food'))}"><button class="bsend" data-ba="send" aria-label="send"><svg viewBox="0 0 24 24"><path d="M4 12l16-8-6 16-2.5-6.5z"/></svg></button></div></div>`;
  const i=$('#bin');if(i&&keep)i.value=keep;if(i&&hadF)i.focus();const lg=$('#blog');if(lg)lg.scrollTop=lg.scrollHeight;$('#bot').classList.toggle('talk',!!BOT.talk)}
 /* mic: Android app → native speech plugin (shows Android's own «Allow microphone» box); browsers → Web Speech */
@@ -1799,12 +1799,13 @@ ${LIM()?'ده فرد في العيلة بصلاحيات محدودة: يسجّل
 function aiB64(buf){let s='',b=new Uint8Array(buf);for(let i=0;i<b.length;i+=0x8000)s+=String.fromCharCode.apply(null,b.subarray(i,i+0x8000));return btoa(s)}
 function aiStopPlay(){AI.srcs.forEach(x=>{try{x.stop()}catch(e){}});AI.srcs=[];AI.playAt=0;talk(false)}
 function aiPlay(d){if(!botP().voice||!AI.out)return;const bin=atob(d),n=bin.length>>1,f=new Float32Array(n);for(let i=0;i<n;i++){let v=bin.charCodeAt(2*i)|(bin.charCodeAt(2*i+1)<<8);if(v>=32768)v-=65536;f[i]=v/32768}
- const buf=AI.out.createBuffer(1,n,24000);buf.copyToChannel(f,0);const src=AI.out.createBufferSource();src.buffer=buf;src.connect(AI.out.destination);const t=Math.max(AI.out.currentTime+0.03,AI.playAt);src.start(t);AI.playAt=t+buf.duration;AI.srcs.push(src);talk(true);
+ const buf=AI.out.createBuffer(1,n,24000);buf.copyToChannel(f,0);const src=AI.out.createBufferSource();src.buffer=buf;src.connect(AI.out.destination);/* small jitter buffer at the start of each reply so the voice doesn't stutter */const t=AI.playAt<AI.out.currentTime+0.02?AI.out.currentTime+0.18:AI.playAt;src.start(t);AI.playAt=t+buf.duration;AI.srcs.push(src);talk(true);
  src.onended=()=>{AI.srcs=AI.srcs.filter(x=>x!==src);if(!AI.srcs.length)talk(false)}}
 const aiSpeaking=()=>AI.out&&AI.playAt>AI.out.currentTime;
 /* her words arrive in pieces while she talks: grow one bubble */
 function aiLine(who,txt){if(!txt)return;if(who==='b'){if(!AI.cur){AI.cur={b:1,text:''};BOT.log.push(AI.cur)}AI.cur.typing=0;AI.cur.text+=txt}else{if(!AI.curU){AI.curU={b:0,text:''};const i=AI.cur&&AI.cur.typing?BOT.log.indexOf(AI.cur):-1;if(i>=0)BOT.log.splice(i,0,AI.curU);else BOT.log.push(AI.curU)}AI.curU.text+=txt}
- const lg=$('#blog');if(lg&&BOT.on){drawBot()}}
+ /* only touch the growing bubble, not the whole chat: a full redraw on every word made the voice stutter on slower phones */
+ const m=who==='b'?AI.cur:AI.curU,lg=$('#blog');if(!lg||!BOT.on)return;const i=BOT.log.indexOf(m);const el=lg.querySelector('[data-li="'+i+'"]');if(el&&!m.typing){el.firstChild?el.firstChild.nodeValue=m.text:el.textContent=m.text;lg.scrollTop=lg.scrollHeight}else drawBot()}
 async function aiStart(){if(!aiCan()||AI.st==='connecting'||aiOn())return false;AI.st='connecting';drawBot();
  const ACx=window.AudioContext||window.webkitAudioContext;try{AI.out=AI.out||new ACx({sampleRate:24000});AI.out.resume&&AI.out.resume()}catch(e){}
  let cfg;try{cfg=await A.aiPass({lang:LANG})}catch(e){AI.st='off';const c=e&&e.code;
@@ -1816,7 +1817,7 @@ async function aiStart(){if(!aiCan()||AI.st==='connecting'||aiOn())return false;
   const ws=AI.ws;
   ws.onopen=()=>ws.send(JSON.stringify({setup:{model:cfg.model,generationConfig:{responseModalities:['AUDIO'],speechConfig:{voiceConfig:{prebuiltVoiceConfig:{voiceName:cfg.voice||'Kore'}}}},
    systemInstruction:{parts:[{text:cfg.system}]},tools:cfg.tools,
-   realtimeInputConfig:{automaticActivityDetection:{startOfSpeechSensitivity:'START_SENSITIVITY_LOW',endOfSpeechSensitivity:'END_SENSITIVITY_LOW',prefixPaddingMs:200,silenceDurationMs:800}},
+   realtimeInputConfig:{automaticActivityDetection:{startOfSpeechSensitivity:'START_SENSITIVITY_LOW',endOfSpeechSensitivity:'END_SENSITIVITY_LOW',prefixPaddingMs:200,silenceDurationMs:900}},
    inputAudioTranscription:{},outputAudioTranscription:{}}}));
   ws.onclose=e=>{const was=AI.st;aiEnd();if(was==='connecting'){AI.down=true;fin(false)}else if(BOT.on&&e.code!==1000)say(BT('الاتصال وقف، كمّل معايا وأنا هرجع أتصل','انقطع الاتصال، تابع وسأعيد الاتصال','Connection dropped; keep going and I’ll reconnect'))};
   ws.onerror=()=>{};
@@ -1838,10 +1839,21 @@ async function aiMicOn(){if(!aiOn())return false;try{speechSynthesis.cancel()}ca
  try{AI.mic=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true,channelCount:1}})}catch(e){try{localStorage.removeItem('balata_mic')}catch(er){}CAP()?oldApk():micDenied();return false}
  try{localStorage.setItem('balata_mic','1')}catch(e){}
  const ACx=window.AudioContext||window.webkitAudioContext;AI.inc=new ACx({sampleRate:16000});const src=AI.inc.createMediaStreamSource(AI.mic);AI.proc=AI.inc.createScriptProcessor(2048,1,1);src.connect(AI.proc);AI.proc.connect(AI.inc.destination);
- let hold=0,floor=0.006;AI.proc.onaudioprocess=a=>{const ws=AI.ws;if(!ws||ws.readyState!==1)return;const f=a.inputBuffer.getChannelData(0);let sum=0;for(let i=0;i<f.length;i++)sum+=f[i]*f[i];const rms=Math.sqrt(sum/f.length);
-  if(rms<floor*2)floor=floor*0.98+rms*0.02;const gate=Math.max(0.02,floor*3.2)*(aiSpeaking()?1.8:1);if(rms>gate)hold=6;else if(hold>0)hold--;
-  const o=new Int16Array(f.length);if(hold>0)for(let i=0;i<f.length;i++){const v=Math.max(-1,Math.min(1,f[i]));o[i]=v<0?v*32768:v*32767}
-  ws.send(JSON.stringify({realtimeInput:{audio:{data:aiB64(o.buffer),mimeType:'audio/pcm;rate=16000'}}}))};
+ /* echo guard: while Balata talks (and a beat after) the mic sends silence, so she never hears herself through the speaker.
+    noise guard: a sound must stay above the room's noise for ~0.4s before it counts as speech (whispers, TV, people around are dropped);
+    the frames just before that are kept so the first word isn't cut. */
+ let hold=0,floor=0.008,run=0;const pre=[];const SIL=new Int16Array(2048);
+ AI.proc.onaudioprocess=a=>{const ws=AI.ws;if(!ws||ws.readyState!==1)return;const f=a.inputBuffer.getChannelData(0);let sum=0;for(let i=0;i<f.length;i++)sum+=f[i]*f[i];const rms=Math.sqrt(sum/f.length);
+  const busy=AI.out&&AI.out.currentTime<AI.playAt+0.7;
+  if(rms<floor*2.5&&!busy)floor=floor*0.97+rms*0.03;const gate=Math.max(0.035,floor*4);
+  const o=new Int16Array(f.length);for(let i=0;i<f.length;i++){const v=Math.max(-1,Math.min(1,f[i]));o[i]=v<0?v*32768:v*32767}
+  const send=b=>ws.send(JSON.stringify({realtimeInput:{audio:{data:aiB64(b.buffer),mimeType:'audio/pcm;rate=16000'}}}));
+  if(busy){run=0;hold=0;pre.length=0;send(SIL.length===o.length?SIL:new Int16Array(o.length));return}
+  if(rms>gate)run++;else run=0;
+  if(hold>0){send(o);if(rms>gate*0.7)hold=8;else hold--;return}
+  pre.push(o);if(pre.length>4)pre.shift();
+  if(run>=3){hold=8;for(const b of pre)send(b);pre.length=0;return}
+  send(SIL.length===o.length?SIL:new Int16Array(o.length))};
  BOT.lis=true;drawBot();return true}
 function aiMicOff(){const was=!!AI.mic;try{AI.proc&&AI.proc.disconnect();AI.mic&&AI.mic.getTracks().forEach(t=>t.stop());AI.inc&&AI.inc.close()}catch(e){}AI.proc=AI.mic=AI.inc=null;
  if(was){try{AI.ws&&AI.ws.readyState===1&&AI.ws.send(JSON.stringify({realtimeInput:{audioStreamEnd:true}}))}catch(e){}}BOT.lis=false}
