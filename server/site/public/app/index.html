@@ -316,7 +316,7 @@ const PER='__per',OPEN='__open',NEW='__new';
 const DEFAULT_CFG={companies:['Pensell','Mediabuing','Freelancing','Alezz','تصوير'],personalCats:['أكل','شرب','علاج','مواصلات','إيجار','أقساط','جمعية'],locs:[{id:'cash',name:'كاش',unit:'egp'},{id:'vf_ahmed',name:'فودافون كاش أحمد',unit:'egp'},{id:'vf_esraa',name:'فودافون كاش إسراء',unit:'egp'},{id:'ip_qnb',name:'إنستاباي البنك القطري',unit:'egp'},{id:'ip_cib',name:'إنستاباي CIB',unit:'egp'},{id:'gold',name:'سبايك دهب',unit:'g'}],allowed:['ahmedassemads@gmail.com'],admins:['ahmedassemads@gmail.com'],goldPrice:0,p2vf:'vf_esraa'};
 let A=null,cfg=null,txs=[],base=undefined,old={},txUnsub=null,txFrom=null,rolled=false,txReady=false,debts=[],months={},learn={},inbox=[],secret=null,myId=null,canEdit=false,ok=false,started=false,syncing=false,synced=false,lastSync='';
 let txSeen=false,debtsReady=false,billsReady=false;
-const APPV='31';
+const APPV='32';
 /* self-update: if the server has a newer build than this screen, drop every cache and reload once (Android WebView keeps old copies) */
 async function verCheck(){try{const r=await fetch('/version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();if(!j.v||String(j.v)===APPV)return;
  const k='balata_upd_'+j.v;if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,'1');
@@ -1959,7 +1959,7 @@ else{
  let fs;try{fs=initializeFirestore(app,{localCache:persistentLocalCache({tabManager:persistentMultipleTabManager()})})}catch(e){fs=initializeFirestore(app,{})}
  const prov=new GoogleAuthProvider();prov.setCustomParameters({prompt:'select_account'});
  const NAT=(()=>{try{const c=window.Capacitor;return c&&c.isNativePlatform&&c.isNativePlatform()&&c.Plugins&&c.Plugins.FirebaseAuthentication||null}catch(e){return null}})();
- const login=async()=>{if(NAT){try{const r=await NAT.signInWithGoogle();const t=r&&r.credential&&r.credential.idToken;if(!t)throw new Error('no token');await signInWithCredential(auth,GoogleAuthProvider.credential(t))}catch(e){if(/cancel/i.test(String(e&&(e.message||e.code)||'')))return;toast('ما قدرش يسجّل دخول، جرّب تاني')}return}
+ const login=async()=>{if(NAT){try{const r=await NAT.signInWithGoogle();const t=r&&r.credential&&r.credential.idToken;if(!t)throw new Error('no token');await signInWithCredential(auth,GoogleAuthProvider.credential(t))}catch(e){const m=String(e&&(e.message||e.code)||'');if(/cancel/i.test(m)&&!/developer|28444|10:/i.test(m)){toast('اتلغى الدخول. لو اخترت الحساب ومادخلش، جرّب «الدخول بالإيميل»');return}toast('ما قدرش يسجّل دخول ('+m.slice(0,80)+')')}return}
  try{await signInWithPopup(auth,prov)}catch(e){if(e?.code==='auth/popup-closed-by-user'||e?.code==='auth/cancelled-popup-request')return;try{await signInWithRedirect(auth,prov)}catch(e2){toast('ما قدرش يسجّل دخول، جرّب تاني')}}};
  const out=async()=>{try{if(NAT)await NAT.signOut()}catch(e){}await signOut(auth);location.reload()};
  if(!NAT)getRedirectResult(auth).catch(()=>{});
