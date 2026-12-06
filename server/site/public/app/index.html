@@ -316,7 +316,7 @@ const PER='__per',OPEN='__open',NEW='__new';
 const DEFAULT_CFG={companies:['Pensell','Mediabuing','Freelancing','Alezz','تصوير'],personalCats:['أكل','شرب','علاج','مواصلات','إيجار','أقساط','جمعية'],locs:[{id:'cash',name:'كاش',unit:'egp'},{id:'vf_ahmed',name:'فودافون كاش أحمد',unit:'egp'},{id:'vf_esraa',name:'فودافون كاش إسراء',unit:'egp'},{id:'ip_qnb',name:'إنستاباي البنك القطري',unit:'egp'},{id:'ip_cib',name:'إنستاباي CIB',unit:'egp'},{id:'gold',name:'سبايك دهب',unit:'g'}],allowed:['__OWNER_EMAIL__'],admins:['__OWNER_EMAIL__'],goldPrice:0,p2vf:'vf_esraa'};
 let A=null,cfg=null,txs=[],base=undefined,old={},txUnsub=null,txFrom=null,rolled=false,txReady=false,debts=[],months={},learn={},inbox=[],secret=null,myId=null,canEdit=false,ok=false,started=false,syncing=false,synced=false,lastSync='';
 let txSeen=false,debtsReady=false,billsReady=false;
-const APPV='36';
+const APPV='37';
 /* self-update: if the server has a newer build than this screen, drop every cache and reload once (Android WebView keeps old copies) */
 async function verCheck(){try{const r=await fetch('/version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();if(!j.v||String(j.v)===APPV)return;
  const k='balata_upd_'+j.v;if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,'1');
@@ -1899,6 +1899,11 @@ async function aiTool(name,a){
   try{if(a.kind==='place'){if(!locs().some(l=>lower(l.name)===lower(n))){const id='l'+Date.now().toString(36);await A.update('config/main',{locs:[...locs(),{id,name:n,unit:'egp',safes:['cur']}]});cfg={...cfg,locs:[...locs(),{id,name:n,unit:'egp',safes:['cur']}]}}}
    else if(a.kind==='company'){if(!COS().includes(n)){await A.update('config/main',{companies:[...COS(),n]});cfg={...cfg,companies:[...COS(),n]}}}
    else{if(!PCATS().includes(n)){await A.update('config/main',{personalCats:[...PCATS(),n]});cfg={...cfg,personalCats:[...PCATS(),n]}}}return{ok:true,added:n}}catch(e){return{ok:false,error:'failed'}}}
+ if(name==='get_prices'||name==='convert'){try{await fetchPrices(false)}catch(e){}}
+ if(name==='get_prices'){const C=[...new Set([...(Array.isArray(a.currencies)?a.currencies:[]).map(x=>String(x).toUpperCase()),'USD','EUR','SAR','AED','KWD','GBP'])];const fx={};for(const c of C){const r=rateOf(c);if(r>0)fx[c]=Math.round(r*1000)/1000}
+  const g=k=>Math.round(gPrice(k)*100)/100;return{ok:true,egp_per_gram_gold:{k24:g(24),k21:g(21),k18:g(18)},gold_price_source:gSrc()==='me'?'set_by_user':gSrc()==='admin'?'egypt_market':'world_price',egp_per_unit:fx,updated:PX&&PX.at?new Date(PX.at).toISOString():null}}
+ if(name==='convert'){const u=x=>{x=String(x||'').trim().toUpperCase();const m=x.match(/(24|21|18)/);if(/GOLD|ذهب|دهب|^G\d/.test(x))return 'g'+(m?m[1]:'21');if(/EGP|جنيه|^LE$/.test(x))return 'EGP';return x};const f=u(a.from),t2=u(a.to),A2=+a.amount;
+  const fa=unitEgp(f),tb=unitEgp(t2);if(!(A2>=0)||!fa||!tb)return{ok:false,error:'no_price_for_that_unit'};const r=A2*fa/tb;return{ok:true,amount:A2,from:f,to:t2,result:Math.round(r*(t2[0]==='g'?1000:100))/(t2[0]==='g'?1000:100),note:t2[0]==='g'||f[0]==='g'?'gold grams at today app price, no workmanship (مصنعية)':undefined}}
  if(name==='set_name'){const n=String(a.name||'').trim().split(/\s+/).slice(0,2).join(' ').slice(0,20);if(n.length<2)return{ok:false,need:'name'};botSet({name:n});return{ok:true,saved:n}}
  if(name==='open_page'){const v=a.page;if(LIM()&&(v==='report'||v==='list'))return{ok:false,error:'not_available'};view=v;render();return{ok:true}}
  return{ok:false,error:'unknown_tool'}}
