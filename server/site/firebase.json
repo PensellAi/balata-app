@@ -1,0 +1,97 @@
+{
+ "hosting": [
+  {
+   "public": "public",
+   "ignore": [
+    "firebase.json"
+   ],
+   "headers": [
+    {
+     "source": "/.well-known/assetlinks.json",
+     "headers": [
+      {
+       "key": "Content-Type",
+       "value": "application/json"
+      }
+     ]
+    },
+    {
+     "source": "**/*.@(html|js|webmanifest)",
+     "headers": [
+      {
+       "key": "Cache-Control",
+       "value": "no-cache"
+      }
+     ]
+    },
+    {
+     "source": "/",
+     "headers": [
+      {
+       "key": "Cache-Control",
+       "value": "no-cache"
+      }
+     ]
+    },
+    {
+     "source": "/app/",
+     "headers": [
+      {
+       "key": "Cache-Control",
+       "value": "no-cache"
+      }
+     ]
+    }
+   ],
+   "site": "balata-app"
+  },
+  {
+   "public": "public",
+   "ignore": [
+    "firebase.json"
+   ],
+   "headers": [
+    {
+     "source": "/.well-known/assetlinks.json",
+     "headers": [
+      {
+       "key": "Content-Type",
+       "value": "application/json"
+      }
+     ]
+    },
+    {
+     "source": "**/*.@(html|js|webmanifest)",
+     "headers": [
+      {
+       "key": "Cache-Control",
+       "value": "no-cache"
+      }
+     ]
+    },
+    {
+     "source": "/",
+     "headers": [
+      {
+       "key": "Cache-Control",
+       "value": "no-cache"
+      }
+     ]
+    },
+    {
+     "source": "/app/",
+     "headers": [
+      {
+       "key": "Cache-Control",
+       "value": "no-cache"
+      }
+     ]
+    }
+   ],
+   "site": "my-money-1a67e"
+  }
+ ],
+ "firestore": {
+  "rules": "firestore.rules"
+ }
+}

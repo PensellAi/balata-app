@@ -1,0 +1,15 @@
+[
+ {
+  "relation": [
+   "delegate_permission/common.handle_all_urls"
+  ],
+  "target": {
+   "namespace": "android_app",
+   "package_name": "com.abosanad.balata",
+   "sha256_cert_fingerprints": [
+    "A9:96:67:A9:E1:02:6B:63:F1:43:3C:FC:38:9E:5C:50:B1:CE:4C:79:DA:2D:C4:7D:0B:0F:7A:96:B7:07:30:79",
+    "1B:27:6B:CD:C1:B9:71:AC:D9:76:16:62:B7:E5:02:BD:AC:A1:88:83:57:44:3A:D4:C2:9B:EF:A4:04:A6:61:E5"
+   ]
+  }
+ }
+]

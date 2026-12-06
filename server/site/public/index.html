@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>بلاطة - Balata | احسبها ببساطة</title>
+<meta name="description" content="بلاطة: كل فلوسك في مكان واحد. أرباح شغلك، مصاريفك الشخصية، خزنتك، واللي ليك واللي عليك.">
+<meta name="theme-color" content="#00a86b">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="icon" href="/icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="بلاطة">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Readex+Pro:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: واثق وبسيط، بيتكلم مع صاحب شغل مصري
+   IDEA: علبة دوا: مستطيلات صريحة زمردي ووردي وأبيض
+   PICTURE: موبايل فيه شاشة التطبيق بأرقام حقيقية الشكل
+   COLOUR and TYPE: أبيض، زمردي #00a86b، وردي #ffd6e0، أسود؛ Readex Pro
+   LAYOUT: عنوان وأزرار ثم الموبايل، مميزات، خطوات، سعر */
+:root{color-scheme:light;--em:#00a86b;--emd:#007a4e;--pk:#ffd6e0;--pki:#6e1029;--ink:#0b0b0b;--mut:#4d5852;--bg:#fff;--card:#f3f7f5;--ln:#e1e8e4}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 "Readex Pro",system-ui,sans-serif;overflow-x:clip}
+a{color:inherit}
+.wrap{max-width:1140px;margin:0 auto;padding:0 max(5vw,18px)}
+header{padding:max(16px,env(safe-area-inset-top)) 0 0}
+.brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:20px}
+.brand img{width:36px;height:36px;border-radius:9px}.brand small{font-weight:500;color:var(--mut);font-size:15px}
+.hero{background:var(--em);color:#fff;margin-top:14px}
+.hero .wrap{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:40px;align-items:center;padding-block:clamp(36px,6vw,80px)}
+h1{font-size:clamp(36px,6vw,58px);line-height:1.08;margin:0 0 16px;text-wrap:balance}
+.lead{font-size:clamp(17px,2vw,20px);opacity:.95;margin:0 0 26px;max-width:34em}
+.cta{display:flex;gap:12px;flex-wrap:wrap}
+.stores{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:20px 0 8px;max-width:520px}
+.store{display:flex;align-items:center;gap:10px;background:var(--ink);color:#fff;border:0;border-radius:14px;padding:11px 14px;cursor:pointer;text-decoration:none;font:inherit;text-align:start;min-height:58px}
+.store:hover{filter:brightness(1.15)}.store svg{width:30px;height:30px;flex:none;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.store span{display:grid;line-height:1.2}.store small{font-size:11.5px;opacity:.8}.store b{font-size:17px}
+.store.web{background:#fff;color:#0a7a4f}
+.price .stores{margin-top:0}
+.vid{max-width:380px;margin:0 auto;aspect-ratio:9/16;border-radius:26px;overflow:hidden;background:#000;box-shadow:0 20px 60px rgba(0,0,0,.25)}.vid iframe{width:100%;height:100%;border:0}
+.rvs{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px}
+.rv{background:#fff;border:1px solid var(--ln,#e4e7e5);border-radius:18px;padding:16px}.rv .st{color:#f5b301;font-size:18px;letter-spacing:2px;direction:ltr;text-align:end}.rv p{margin:8px 0;white-space:pre-wrap}.rv b{font-size:14px;opacity:.75}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:54px;padding:0 24px;border-radius:14px;border:0;font:inherit;font-weight:700;font-size:17px;cursor:pointer;text-decoration:none}
+.btn:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+.b-dl{background:var(--ink);color:#fff}
+.b-try{background:#fff;color:var(--emd)}
+.small{font-size:14px;opacity:.9;margin-top:14px}
+.phone{justify-self:center;width:min(100%,330px);background:#0b0b0b;border-radius:42px;padding:12px;box-shadow:0 30px 60px rgba(0,0,0,.28)}
+.screen{background:#fff;color:var(--ink);border-radius:32px;overflow:hidden}
+.s-top{background:var(--em);color:#fff;padding:22px 18px 18px}
+.s-top small{opacity:.9}
+.s-n{font-size:34px;font-weight:700;line-height:1.1;margin:4px 0 8px;direction:ltr;text-align:right}
+.s-row{display:flex;gap:12px;font-size:12px;flex-wrap:wrap;opacity:.95}
+.s-body{padding:14px}
+.s-btns{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}
+.s-btns span{border-radius:10px;padding:10px;text-align:center;font-size:13px;font-weight:700}
+.s-in{background:var(--em);color:#fff}.s-out{background:var(--ink);color:#fff}
+.s-card{border:1px solid var(--ln);border-radius:14px;padding:10px 12px;margin-bottom:10px;font-size:13px}
+.s-card b{display:flex;justify-content:space-between;font-size:14px;margin-bottom:4px}
+.kv{display:flex;justify-content:space-between;color:var(--mut)}
+.kv i{font-style:normal;color:var(--ink);direction:ltr}
+.s-pk{background:var(--pk);color:var(--pki);border:0}
+section{padding:clamp(40px,6vw,80px) 0}
+h2{font-size:clamp(28px,4vw,40px);line-height:1.15;margin:0 0 10px;text-wrap:balance}
+.sub{color:var(--mut);margin:0 0 28px;max-width:40em}
+.feats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.feat{border:1px solid var(--ln);border-radius:18px;padding:20px;background:#fff}
+.feat .ic{width:44px;height:44px;border-radius:12px;background:var(--card);display:grid;place-items:center;margin-bottom:12px}
+.feat .ic svg{width:24px;height:24px;stroke:var(--emd);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.feat h3{margin:0 0 6px;font-size:19px}
+.feat p{margin:0;color:var(--mut);font-size:15px}
+.feat.pk{background:var(--pk);border-color:var(--pk)}.feat.pk p{color:var(--pki)}.feat.pk .ic{background:#fff}
+.steps{background:var(--card)}
+.st{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;counter-reset:s}
+.st div{background:#fff;border-radius:18px;padding:20px;counter-increment:s}
+.st div::before{content:counter(s);display:grid;place-items:center;width:38px;height:38px;border-radius:50%;background:var(--em);color:#fff;font-weight:700;margin-bottom:10px}
+.st h3{margin:0 0 4px;font-size:18px}.st p{margin:0;color:var(--mut);font-size:15px}
+.price{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:24px;align-items:center;background:var(--ink);color:#fff;border-radius:24px;padding:clamp(22px,4vw,40px)}
+.price .p{font-size:clamp(28px,4vw,40px);font-weight:700}
+.price p{margin:6px 0 0;opacity:.85}
+.offer{display:inline-flex;flex-wrap:wrap;align-items:center;gap:8px 12px;background:var(--pk);color:var(--pki);border-radius:16px;padding:10px 14px;margin:0 0 18px;text-decoration:none;font-size:15px}.offer b{font-size:17px}.offer s{opacity:.7}.offer .cd{direction:ltr;font-weight:700;font-variant-numeric:tabular-nums;background:var(--ink);color:#fff;border-radius:10px;padding:2px 10px}
+.q{margin-top:26px;background:var(--ink);color:#fff;border-radius:22px;padding:clamp(20px,4vw,34px)}.q p{margin:0;opacity:.8}.q h3{margin:8px 0;font-size:clamp(20px,3vw,26px);line-height:1.5}
+.tagx{display:inline-block;background:var(--pk);color:var(--pki);border-radius:999px;padding:4px 12px;font-weight:700;font-size:14px;margin-bottom:10px}.price s{opacity:.55;font-size:.6em;font-weight:500;margin-inline-end:6px}
+.timer{display:inline-flex;align-items:center;gap:10px;margin-top:14px;background:rgba(255,255,255,.1);border-radius:14px;padding:8px 14px}.timer b{font-size:26px;font-variant-numeric:tabular-nums;color:var(--pk)}
+.lplans{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:14px 0 6px}.lp{position:relative;display:grid;justify-items:center;gap:2px;background:rgba(255,255,255,.08);border:2px solid rgba(255,255,255,.15);border-radius:18px;padding:16px 6px 12px}.lp.best{border-color:var(--pk);background:rgba(255,214,224,.12)}.lp b{font-size:15px}.lp .p{font-size:clamp(22px,4vw,32px)}.lp s{font-size:14px;opacity:.6}.lp i{position:absolute;top:-11px;font-style:normal;font-size:12px;font-weight:700;background:var(--pk);color:var(--pki);border-radius:999px;padding:1px 10px}
+footer{padding:30px 0 calc(30px + env(safe-area-inset-bottom));color:var(--mut);font-size:14px;border-top:1px solid var(--ln)}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.5);display:none;align-items:flex-end;justify-content:center;z-index:9}
+.modal.on{display:flex}
+.mbox{background:#fff;width:100%;max-width:520px;border-radius:22px 22px 0 0;padding:22px 20px calc(24px + env(safe-area-inset-bottom))}
+.mbox h3{margin:0 0 12px;font-size:21px}
+.mbox ol{padding-inline-start:0;list-style:none;margin:0 0 16px;display:grid;gap:12px}
+.mbox li{display:flex;gap:12px;align-items:center;background:var(--card);border-radius:14px;padding:12px}
+.mbox li b.n{flex:none;width:30px;height:30px;border-radius:50%;background:var(--em);color:#fff;display:grid;place-items:center}
+.mbox .ico{flex:none;width:28px;height:28px;stroke:var(--ink);fill:none;stroke-width:2}
+.close{width:100%;background:var(--card);color:var(--ink)}
+@media(max-width:860px){.hero .wrap{grid-template-columns:1fr}.feats,.st{grid-template-columns:1fr 1fr}.price{grid-template-columns:1fr}}
+@media(max-width:560px){.feats,.st{grid-template-columns:1fr}.btn{flex:1 1 100%}}
+@media(prefers-reduced-motion:no-preference){.phone{animation:up .6s ease-out}@keyframes up{from{transform:translateY(24px);opacity:0}}}
+</style>
+</head>
+<body><div id="splash" aria-hidden="true">
+<style>
+#splash{position:fixed;inset:0;z-index:9999;background:#fff;display:grid;place-items:center;transition:opacity .45s ease,visibility .45s}
+#splash.out{opacity:0;visibility:hidden}
+#splash .sp{width:min(46vw,220px);display:grid;justify-items:center;gap:14px}
+#splash svg{width:100%;height:auto;overflow:visible}
+#splash .bg{transform-box:fill-box;transform-origin:center;animation:spBg .5s cubic-bezier(.2,1.4,.4,1) both}
+#splash .t{transform-box:fill-box;transform-origin:center;animation:spT .38s cubic-bezier(.2,1.5,.4,1) both}
+#splash .t1{animation-delay:.25s}#splash .t2{animation-delay:.35s}#splash .t3{animation-delay:.45s}
+#splash .lift{transform-box:view-box;transform-origin:80.5px 52.5px;animation:spT .38s cubic-bezier(.2,1.5,.4,1) .55s both,spLift .7s cubic-bezier(.3,1.35,.5,1) 1.35s both}
+#splash .lift rect{animation:spPk .35s ease 1.05s both}
+#splash .c{transform-box:fill-box;transform-origin:50% 80%;animation:spC .55s cubic-bezier(.2,1.6,.4,1) both}
+#splash .c1{animation-delay:1.55s}#splash .c2{animation-delay:1.72s}
+#splash .shine{animation:spSh .5s ease 2.15s both}
+#splash .wm{font:700 clamp(34px,10vw,48px)/1 "Readex Pro",system-ui,sans-serif;color:#0b0b0b;letter-spacing:0;animation:spW .5s ease 2.0s both;display:grid;justify-items:center;gap:.22em}
+#splash .nm{display:flex;align-items:baseline;gap:.25em;line-height:1.25}
+#splash .sl{font-size:.42em;font-weight:600;color:#007a4e;animation:spW .5s ease 2.35s both}
+#splash .wm small{font-size:.42em;font-weight:600;color:#4d5852}
+@keyframes spBg{from{transform:scale(.6);opacity:0}to{transform:none;opacity:1}}
+@keyframes spT{from{transform:scale(0);opacity:0}to{transform:none;opacity:1}}
+@keyframes spPk{from{fill:#fff}to{fill:#ffd6e0}}
+@keyframes spLift{from{transform:none}to{transform:translate(4.5px,-6px) rotate(58deg)}}
+@keyframes spC{from{transform:translateY(6px) scale(0);opacity:0}to{transform:none;opacity:1}}
+@keyframes spSh{0%{opacity:0}40%{opacity:1}100%{opacity:0}}
+@keyframes spW{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){#splash{display:none}}
+</style>
+<div class="sp">
+<svg viewBox="0 0 100 100" role="img" aria-label="بلاطة">
+ <rect class="bg" width="100" height="100" rx="23" fill="#00a86b"/>
+ <rect class="t t1" x="17" y="19" width="30" height="30" rx="3.5" fill="#fff"/>
+ <rect class="t t2" x="50.5" y="19" width="30" height="30" rx="3.5" fill="#fff"/>
+ <rect class="t t3" x="17" y="52.5" width="30" height="30" rx="3.5" fill="#fff"/>
+ <g class="lift"><rect x="50.5" y="52.5" width="30" height="30" rx="3.5" fill="#fff"/></g>
+ <g class="c c1"><ellipse cx="61.3" cy="72.2" rx="10.8" ry="10.8" fill="#b07008"/><circle cx="61.3" cy="70.5" r="10.8" fill="#f7c430"/><circle cx="61.3" cy="70.5" r="8.6" fill="none" stroke="#c8870f" stroke-width=".8"/><path d="M53.2 66.8a8.8 8.8 0 0 1 5.2-5" fill="none" stroke="#ffe482" stroke-width="1.1" stroke-linecap="round"/></g>
+ <g class="c c2"><ellipse cx="74.5" cy="77.9" rx="9" ry="9" fill="#b07008"/><circle cx="74.5" cy="76.5" r="9" fill="#f7c430"/><circle cx="74.5" cy="76.5" r="7.2" fill="none" stroke="#c8870f" stroke-width=".7"/><path d="M67.7 73.4a7.3 7.3 0 0 1 4.3-4.2" fill="none" stroke="#ffe482" stroke-width="1" stroke-linecap="round"/></g>
+ <circle class="shine" cx="58" cy="65" r="2" fill="#fff"/>
+</svg>
+<div class="wm"><div class="nm">بلاطة<small>Balata</small></div><div class="sl">احسبها ببساطة</div></div>
+</div>
+<script>
+(()=>{const s=document.getElementById('splash');if(!s)return;
+ const k='balata_splash';let seen=false;try{seen=sessionStorage.getItem(k)==='1';sessionStorage.setItem(k,'1')}catch(e){}
+ const done=()=>{s.classList.add('out');setTimeout(()=>s.remove(),500)};
+ if(seen||matchMedia('(prefers-reduced-motion: reduce)').matches){s.remove();return}
+ s.addEventListener('click',done);setTimeout(done,3300)})();
+</script>
+</div>
+
+<header class="wrap"><div class="brand"><img src="/icon-192.png" alt="">بلاطة <small>احسبها ببساطة</small></div></header>
+<div class="hero">
+ <div class="wrap">
+  <div>
+   <h1>فلوسك متبعترة؟ بلاطة يلمّهالك في مكان واحد.</h1>
+   <p class="lead">كاش، فودافون كاش، إنستاباي، بنوك، كريدت… كل فلوسك في شاشة واحدة. تعرف معاك كام، ومحوّش كام تحت البلاطة، وليك كام برا، وعليك كام.</p>
+   <div class="stores">
+    <button class="store" data-go="android"><svg viewBox="0 0 24 24"><rect x="6" y="2.5" width="12" height="19" rx="2.6"/><path d="M10.5 9.5v5l4-2.5z" fill="currentColor"/></svg><span><small>حمّل التطبيق مجانًا</small><b>لأندرويد</b></span></button>
+    <button class="store" data-go="ios"><svg viewBox="0 0 24 24"><rect x="6" y="2.5" width="12" height="19" rx="3.2"/><path d="M10.5 5.5h3"/><circle cx="12" cy="18" r=".9" fill="currentColor"/></svg><span><small>حمّل التطبيق مجانًا</small><b>للآيفون</b></span></button>
+    <button class="store" data-go="pc"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="1.8"/><path d="M8 20h8M12 16v4"/></svg><span><small>حمّل التطبيق مجانًا</small><b>للكمبيوتر</b></span></button>
+    <a class="store web" href="/app/"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.6 2.8 2.6 15.2 0 18M12 3c-2.6 2.8-2.6 15.2 0 18"/></svg><span><small>من غير تحميل</small><b>جرّب من المتصفح</b></span></a>
+   </div>
+   <p class="small">ادخل بجوجل في دوسة، أو بإيميل وباسورد. وبياناتك محفوظة ليك إنت بس.</p>
+  </div>
+  <div class="phone" aria-hidden="true"><div class="screen">
+   <div class="s-top"><small>إجمالي أرباح الشهر</small><div class="s-n">48,250 ج</div><div class="s-row"><span>أرباح الشغل 61,400</span><span>مصاريفي 13,150</span></div></div>
+   <div class="s-body">
+    <div class="s-btns"><span class="s-in">+ فلوس دخلت</span><span class="s-out">− فلوس طلعت</span></div>
+    <div class="s-card"><b>فلوس معايا حاليًا<span>35,280 ج</span></b><div class="kv">كاش<i>18,500</i></div><div class="kv">فودافون كاش<i>13,780</i></div><div class="kv">إنستاباي<i>3,000</i></div></div>
+    <div class="s-card"><b>تحت البلاطة<span>110,000 ج</span></b><div class="kv">دهب<i>10 جم</i></div></div>
+    <div class="s-card s-pk"><b>ليك برا<span>5,000 ج</span></b></div>
+   </div>
+  </div></div>
+ </div>
+</div>
+
+<section><div class="wrap">
+ <h2>كل فلوسك قدامك في ثانية</h2>
+ <p class="sub">مهما كانت فلوسك متوزعة على محافظ وبنوك وكاش، بلاطة بيجمعها ويقولك الحقيقة برقم واحد.</p>
+ <div class="feats">
+  <div class="feat"><div class="ic"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/></svg></div><h3>💵 معاك كام حاليًا</h3><p>الكاش وفودافون كاش وإنستاباي والبنك، كل مكان لوحده والإجمالي.</p></div>
+  <div class="feat"><div class="ic"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="8" height="8" rx="1.5"/><rect x="13" y="3" width="8" height="8" rx="1.5"/><rect x="3" y="13" width="8" height="8" rx="1.5"/><circle cx="17" cy="17" r="3"/></svg></div><h3>🧱 محوّش كام تحت البلاطة</h3><p>فلوسك المتحوشة، والدهب بالجرام، واتجمعت من أنهي شغلانة.</p></div>
+  <div class="feat pk"><div class="ic"><svg viewBox="0 0 24 24"><path d="M7 7h10M7 12h10M7 17h6"/><circle cx="18" cy="17" r="3"/></svg></div><h3>🤝 ليك كام برا وعليك كام</h3><p>سلف ومستحقات وفلوس عند العملا. كل واحد عليه كام، ودفع كام.</p></div>
+  <div class="feat"><div class="ic"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12" rx="2"/><path d="M3 10h18M7 15h3"/></svg></div><h3>💳 عليك كام في الكريدت</h3><p>اللي اتسحب على الكارت، واللي سدّدته، واللي لسه عليك.</p></div>
+ </div>
+ <div class="q"><p>السؤال اللي محدش بيجاوبك عليه:</p><h3>«لو حصّلت كل فلوسي اللي برا، وسدّدت كل اللي عليّا والكريدت… هيفضل معايا كام؟»</h3><p>بلاطة بيقولهولك برقم واحد واضح.</p></div>
+</div></section>
+
+<section class="steps"><div class="wrap">
+ <h2>عندك أكتر من مصدر دخل؟</h2>
+ <p class="sub">بلاطة بيطلعلك تقرير لكل مصدر: دخل كام، وصرف كام، وكسب كام. وفي الآخر بيوريك صافي أرباحك من كل شغلك بعد كل المصاريف.</p>
+ <div class="feats">
+  <div class="feat"><div class="ic"><svg viewBox="0 0 24 24"><path d="M3 21h18M6 17V9M11 17V5M16 17v-6M21 17v-3"/></svg></div><h3>أرباح كل شغلانة</h3><p>كل جنيه داخل أو طالع بيتسجل على شغلانته.</p></div>
+  <div class="feat"><div class="ic"><svg viewBox="0 0 24 24"><path d="M4 7h16v12H4zM8 7V5h8v2M4 12h16"/></svg></div><h3>مصاريفك الشخصية</h3><p>أكل وعلاج ومواصلات وأقساط وجمعية، كل بند لوحده.</p></div>
+ </div>
+</div></section>
+
+<section class="steps"><div class="wrap">
+ <h2>تبدأ في دقيقة</h2>
+ <p class="sub">من غير فيزا ولا تعقيد.</p>
+ <div class="st">
+  <div><h3>ادخل بجيميلك</h3><p>دوسة واحدة بجوجل، أو بإيميل وباسورد، وبياناتك ليك إنت بس.</p></div>
+  <div><h3>سجّل رصيدك</h3><p>اكتب اللي معاك دلوقتي في كل مكان، وبعدها سجّل اللي بيدخل واللي بيطلع.</p></div>
+  <div><h3>شوف تقريرك</h3><p>آخر كل شهر: أرباح كل شغلانة، ومصاريفك، والصافي.</p></div>
+ </div>
+</div></section>
+
+<section id="video" hidden><div class="wrap">
+ <h2>إزاي تستخدم بلاطة؟</h2>
+ <p class="sub">شرح التطبيق خطوة بخطوة، من أول التحميل لحد آخر حاجة.</p>
+ <div class="vid"><iframe id="vidf" title="شرح بلاطة" allow="accelerometer; encrypted-media; gyroscope; picture-in-picture; fullscreen" allowfullscreen loading="lazy"></iframe></div>
+</div></section>
+
+<section id="reviews" hidden><div class="wrap">
+ <h2>الناس بتقول إيه عن بلاطة</h2>
+ <p class="sub" id="rvavg"></p>
+ <div class="rvs" id="rvs"></div>
+</div></section>
+
+<section><div class="wrap">
+ <div class="price" id="buy"><div>
+  <h2 style="margin:0 0 6px">ابدأ دلوقتي</h2>
+  <p>نزّل بلاطة على موبايلك أو الكمبيوتر، أو جرّبه من المتصفح على طول.</p>
+ </div></div>
+ <div class="stores">
+    <button class="store" data-go="android"><svg viewBox="0 0 24 24"><rect x="6" y="2.5" width="12" height="19" rx="2.6"/><path d="M10.5 9.5v5l4-2.5z" fill="currentColor"/></svg><span><small>حمّل التطبيق مجانًا</small><b>لأندرويد</b></span></button>
+    <button class="store" data-go="ios"><svg viewBox="0 0 24 24"><rect x="6" y="2.5" width="12" height="19" rx="3.2"/><path d="M10.5 5.5h3"/><circle cx="12" cy="18" r=".9" fill="currentColor"/></svg><span><small>حمّل التطبيق مجانًا</small><b>للآيفون</b></span></button>
+    <button class="store" data-go="pc"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="1.8"/><path d="M8 20h8M12 16v4"/></svg><span><small>حمّل التطبيق مجانًا</small><b>للكمبيوتر</b></span></button>
+    <a class="store web" href="/app/"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.6 2.8 2.6 15.2 0 18M12 3c-2.6 2.8-2.6 15.2 0 18"/></svg><span><small>من غير تحميل</small><b>جرّب من المتصفح</b></span></a>
+   </div>
+ <p class="sub" style="margin-top:20px">أفراد عيلتك يقدروا يدخلوا نفس الحساب بجيميلهم.</p>
+</div></section>
+
+<footer><div class="wrap">بلاطة · Balata · احسبها ببساطة</div></footer>
+
+<div class="modal" id="m" role="dialog" aria-modal="true" aria-labelledby="mt"><div class="mbox">
+ <h3 id="mt">نزّل بلاطة على الآيفون</h3>
+ <ol id="msteps"></ol>
+ <button class="btn close" id="mc">تمام</button>
+</div></div>
+
+<script src="/firebase-config.js"></script>
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let deferred=null;
+const standalone=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+if(standalone())location.replace('/app/');
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferred=e});
+addEventListener('appinstalled',()=>{deferred=null});
+const ios=/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+const android=/android/i.test(navigator.userAgent);let apkOk=null;
+let apkUrl='';const hasApk=async()=>{if(apkOk!==null)return apkOk;const C=window.FIREBASE_CONFIG||{};try{const r=await fetch(`https://firestore.googleapis.com/v1/projects/${encodeURIComponent(C.projectId)}/databases/(default)/documents/public/settings?key=${encodeURIComponent(C.apiKey)}`);const j=r.ok?await r.json():null;const u=j?.fields?.apkUrl?.stringValue||'';apkUrl=/^https:\/\//.test(u)?u:''}catch(e){}if(!apkUrl)apkUrl='https://github.com/PensellAi/balata-app/raw/main/balata.apk';apkOk=!!apkUrl;return apkOk};
+const shareIco='<svg class="ico" viewBox="0 0 24 24"><path d="M12 3v12M7 8l5-5 5 5M5 13v7h14v-7"/></svg>';
+const addIco='<svg class="ico" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M12 8v8M8 12h8"/></svg>';
+function show(kind){const S=$('#msteps');
+ if(kind==='ios'){$('#mt').textContent='نزّل بلاطة على الآيفون';
+  const safari=/safari/i.test(navigator.userAgent)&&!/crios|fxios|edgios/i.test(navigator.userAgent);
+  S.innerHTML=(safari?'':'<li><b class="n">!</b><span>افتح الصفحة دي من <b>Safari</b> الأول.</span></li>')+`<li><b class="n">1</b>${shareIco}<span>دوس زرار <b>المشاركة</b> تحت في المتصفح.</span></li><li><b class="n">2</b>${addIco}<span>اختار <b>إضافة إلى الشاشة الرئيسية</b> (Add to Home Screen).</span></li><li><b class="n">3</b><span>دوس <b>إضافة</b>، وهتلاقي أيقونة بلاطة على الشاشة.</span></li>`}
+ else if(kind==='apk'){$('#mt').textContent='تثبيت بلاطة على الأندرويد';S.innerHTML=`<li><b class="n">1</b><span>التحميل بدأ. لو ما بدأش <a href="${esc(apkUrl)}"><b>دوس هنا</b></a>.</span></li><li><b class="n">2</b><span>افتح ملف <b>balata.apk</b> من الإشعارات أو من التنزيلات.</span></li><li><b class="n">3</b><span>لو سألك، اختار <b>الإعدادات</b> وفعّل <b>السماح من المصدر ده</b>، وبعدين ارجع ودوس <b>تثبيت</b>.</span></li><li><b class="n">4</b><span>افتح <b>بلاطة</b> من الشاشة الرئيسية وادخل بجيميلك.</span></li>`}
+ else if(kind==='pick-android'){$('#mt').textContent='بلاطة للأندرويد';S.innerHTML=`<li><b class="n">1</b><span>افتح الصفحة دي من <b>موبايلك الأندرويد</b>: <b dir="ltr">${esc(location.host)}</b></span></li><li><b class="n">2</b><span>دوس <b>لأندرويد</b> والتحميل هيبدأ.</span></li>`}
+ else if(kind==='pick-ios'){$('#mt').textContent='بلاطة للآيفون';S.innerHTML=`<li><b class="n">1</b><span>افتح الصفحة دي من <b>Safari</b> على الآيفون: <b dir="ltr">${esc(location.host)}</b></span></li><li><b class="n">2</b><span>دوس <b>للآيفون</b> واتبع الخطوات.</span></li>`}
+ else if(kind==='pick-pc'){$('#mt').textContent='بلاطة للكمبيوتر';S.innerHTML=`<li><b class="n">1</b><span>افتح <b dir="ltr">${esc(location.host)}</b> من <b>Chrome</b> أو <b>Edge</b> على الكمبيوتر.</span></li><li><b class="n">2</b><span>دوس <b>للكمبيوتر</b>، وبعدين <b>تثبيت</b>.</span></li>`}
+ else{$('#mt').textContent='نزّل بلاطة على الكمبيوتر';S.innerHTML=`<li><b class="n">1</b><span>افتح الصفحة دي من <b>Chrome</b> أو <b>Edge</b>.</span></li><li><b class="n">2</b><span>افتح قايمة المتصفح <b>⋮</b> فوق.</span></li><li><b class="n">3</b><span>اختار <b>تثبيت بلاطة</b> أو <b>Install app</b>، وهيبقى عندك أيقونة على سطح المكتب.</span></li>`}
+ $('#m').classList.add('on')}
+async function install(){if(standalone())return location.href='/app/';
+ if(android&&await hasApk()){location.href=apkUrl;return show('apk')}
+ if(ios)return show('ios');
+ if(deferred){deferred.prompt();try{await deferred.userChoice}catch(e){}deferred=null;return}
+ show(ios?'ios':'other')}
+async function go(kind){
+ if(kind==='android'){if(android){if(await hasApk()){location.href=apkUrl;return show('apk')}return location.href='/app/'}return show('pick-android')}
+ if(kind==='ios')return show(ios?'ios':'pick-ios');
+ if(kind==='pc'){if(ios||android)return show('pick-pc');if(deferred){deferred.prompt();try{await deferred.userChoice}catch(e){}deferred=null;return}return show('other')}}
+document.querySelectorAll('[data-go]').forEach(b=>b.addEventListener('click',()=>go(b.dataset.go)));
+(async()=>{const C=window.FIREBASE_CONFIG||{};try{const r=await fetch(`https://firestore.googleapis.com/v1/projects/${encodeURIComponent(C.projectId)}/databases/(default)/documents/public/settings?key=${encodeURIComponent(C.apiKey)}`);if(!r.ok)return;const j=await r.json();const u=j.fields?.videoUrl?.stringValue||'';const m=u.match(/(?:youtu\.be\/|v=|shorts\/|embed\/)([\w-]{11})/);if(m){$('#vidf').src='https://www.youtube-nocookie.com/embed/'+m[1]+'?rel=0&playsinline=1';$('#video').hidden=false}}catch(e){}})();
+(async()=>{const C=window.FIREBASE_CONFIG||{};try{const r=await fetch(`https://firestore.googleapis.com/v1/projects/${encodeURIComponent(C.projectId)}/databases/(default)/documents/public/reviews?key=${encodeURIComponent(C.apiKey)}`);if(!r.ok)return;const j=await r.json();
+ const L=(j.fields?.items?.arrayValue?.values||[]).map(v=>v.mapValue?.fields||{}).map(f=>({name:f.name?.stringValue||'عميل بلاطة',stars:+(f.stars?.integerValue??f.stars?.doubleValue??5),msg:f.msg?.stringValue||''})).filter(x=>x.msg);
+ if(!L.length)return;$('#rvs').innerHTML=L.map(x=>`<div class="rv"><div class="st">${'★'.repeat(Math.max(0,Math.min(5,x.stars)))}${'☆'.repeat(5-Math.max(0,Math.min(5,x.stars)))}</div><p>${esc(x.msg)}</p><b>${esc(x.name)}</b></div>`).join('');
+ const avg=L.reduce((a,x)=>a+x.stars,0)/L.length;$('#rvavg').textContent=`★ ${avg.toFixed(1)} من 5 · ${L.length} تقييم`;$('#reviews').hidden=false}catch(e){}})();
+$('#mc').addEventListener('click',()=>$('#m').classList.remove('on'));
+$('#m').addEventListener('click',e=>{if(e.target.id==='m')$('#m').classList.remove('on')});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')$('#m').classList.remove('on')});
+const C=window.FIREBASE_CONFIG||{};
+
+(function(){const nice=x=>{const st=x<100?5:x<1000?50:500;return Math.round(x/st)*st},fm=n=>Number(n).toLocaleString('en-US');
+ const apply=s=>{const d=Math.min(95,Math.max(0,s.disc??90));const P={pm:s.pm||29,py:s.py||149,pl:s.pl||399};
+  document.querySelectorAll('[data-disc]').forEach(e=>e.textContent=d);
+  for(const k in P){document.querySelectorAll('[data-'+k+']').forEach(e=>e.textContent=fm(P[k]));document.querySelectorAll('[data-'+k+'w]').forEach(e=>{e.textContent=fm(nice(P[k]/(1-d/100)));const s2=e.closest('s');(s2||e).hidden=!d})}
+  document.querySelectorAll('.offer s,.tagx').forEach(e=>e.hidden=!d)};
+ apply({});
+ const C=window.FIREBASE_CONFIG||{};const num=f=>f?+(f.integerValue??f.doubleValue):undefined;
+ if(C.projectId&&C.apiKey)fetch(`https://firestore.googleapis.com/v1/projects/${encodeURIComponent(C.projectId)}/databases/(default)/documents/public/settings?key=${encodeURIComponent(C.apiKey)}`).then(r=>r.ok?r.json():null).then(j=>{const F=j?.fields;if(F)apply({pm:num(F.pm),py:num(F.py),pl:num(F.pl),disc:num(F.disc)})}).catch(()=>{});
+})();
+if('serviceWorker' in navigator)navigator.serviceWorker.register('/sw.js').catch(()=>{});
+}
+</script>
+<script>try{const r=new URLSearchParams(location.search).get('ref');if(r&&/^[A-Za-z0-9]{4,12}$/.test(r))localStorage.setItem('balata_ref',r.toUpperCase())}catch(e){}</script>
+</body>
+</html>

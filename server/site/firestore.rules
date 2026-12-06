@@ -1,0 +1,192 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null && request.auth.token.email_verified == true; }
+    function em() { return request.auth.token.email.lower(); }
+    // اللي داخل بإيميل لسه ما أكّدهوش: يستخدم حسابه هو بس، ومايدخلش حساب حد تاني
+    function authed() { return request.auth != null; }
+    function ownr(w) { return authed() && acct(w).owner == request.auth.uid; }
+    function admin() { return signedIn() && em() == 'ahmedassemads@gmail.com'; }
+    function acct(w) { return get(/databases/$(database)/documents/accounts/$(w)).data; }
+    function member(w) { return signedIn() && em() in acct(w).members; }
+    function active(w) {
+      let a = acct(w);
+      return request.time < a.trialEnds || (a.get('paidUntil', null) != null && request.time < a.paidUntil);
+    }
+    function can(w) { return admin() || ((member(w) || ownr(w)) && active(w)); }
+    // فرد بصلاحيات محدودة: يسجّل ويضيف التزامات بس، من غير ما يشوف الأرصدة
+    function lim(w) { return !admin() && !ownr(w) && em() in acct(w).get('limited', []); }
+    function full(w) { return can(w) && !lim(w); }
+    // بعد ما الاشتراك يخلص: يقرا بياناته عادي، بس ما يسجّلش جديد
+    function rd(w) { return admin() || member(w) || ownr(w); }
+    function D(p) { return path('/databases/' + database + '/documents/' + p); }
+    // مدّة الاشتراك الجديدة: من النهارده أو من آخر الاشتراك الحالي، أيهم أبعد
+    function okUntil(days) {
+      let n = request.resource.data.paidUntil;
+      let old = resource.data.get('paidUntil', null);
+      return n is timestamp && (n <= request.time + duration.value(days + 1, 'd')
+        || (old != null && n <= old + duration.value(days + 1, 'd')));
+    }
+    function refFresh(w, id) { return get(D('refs/' + id)).data.ref == w && get(D('refs/' + id)).data.claimed == false && getAfter(D('refs/' + id)).data.claimed == true; }
+    function okPromo(t) { return (t == 'm' && okUntil(31)) || (t == 'y' && okUntil(366)) || (t == 'l' && okUntil(36500)); }
+
+    // السعر ولينك الدفع: الكل يقرا، المدير بس يكتب
+    match /public/{d} {
+      allow read: if true;
+      allow write: if admin();
+    }
+
+    // حساب لكل عميل: فيه أفراد العيلة وتاريخ نهاية التجربة والاشتراك
+    match /accounts/{w} {
+      allow get: if admin() || member(w) || (authed() && resource.data.owner == request.auth.uid);
+      allow list: if admin() || (signedIn() && em() in resource.data.members);
+      allow create: if authed() && w == request.auth.uid
+        && request.resource.data.keys().hasOnly(['owner', 'ownerEmail', 'members', 'name', 'trialEnds', 'paidUntil', 'createdAt'])
+        && request.resource.data.owner == request.auth.uid
+        && request.resource.data.ownerEmail == em()
+        && ((signedIn() && request.resource.data.members == [em()])
+          || (!signedIn() && request.resource.data.members.size() == 0))
+        && request.resource.data.paidUntil == null
+        && request.resource.data.trialEnds is timestamp
+        && request.resource.data.trialEnds <= request.time + duration.value(7, 'd') + duration.value(10, 'm');
+      // كود تفعيل: الكود بيتعلّم عليه إنه اتستخدم في نفس العملية
+      allow update: if signedIn() && resource.data.owner == request.auth.uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['paidUntil', 'promo'])
+        && request.resource.data.promo is string
+        && existsAfter(D('promos/' + request.resource.data.promo + '/uses/' + w))
+        && !exists(D('promos/' + request.resource.data.promo + '/uses/' + w))
+        && get(D('promos/' + request.resource.data.promo)).data.active == true
+        && okPromo(get(D('promos/' + request.resource.data.promo)).data.type);
+      // شهر هدية لكل 3 صحاب سجّلوا بلينك الدعوة
+      allow update: if signedIn() && resource.data.owner == request.auth.uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['paidUntil', 'refBatch'])
+        && request.resource.data.refBatch is list && request.resource.data.refBatch.size() == 3
+        && request.resource.data.refBatch[0] != request.resource.data.refBatch[1]
+        && request.resource.data.refBatch[0] != request.resource.data.refBatch[2]
+        && request.resource.data.refBatch[1] != request.resource.data.refBatch[2]
+        && refFresh(w, request.resource.data.refBatch[0])
+        && refFresh(w, request.resource.data.refBatch[1])
+        && refFresh(w, request.resource.data.refBatch[2])
+        && okUntil(31);
+      // صاحب الحساب يغيّر أفراد العيلة والاسم بس، مش التجربة ولا الاشتراك
+      allow update: if admin() || (signedIn() && resource.data.owner == request.auth.uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['members', 'name', 'limited'])
+        && !(em() in request.resource.data.get('limited', []))
+        && request.resource.data.members.size() <= 10
+        && em() in request.resource.data.members);
+      allow delete: if admin();
+
+      // كل بيانات الحساب: لأفراده بس، وطول ما التجربة أو الاشتراك شغال
+      match /{sub}/{rest=**} {
+        allow read: if rd(w) && !lim(w);
+        allow write: if full(w);
+      }
+      match /config/main {
+        allow read: if rd(w);
+      }
+      match /bills/{d} {
+        allow read: if rd(w);
+        allow write: if can(w);
+      }
+      match /tx/{d} {
+        allow create: if can(w) && request.resource.data.by == em();
+        allow read: if rd(w) && resource.data.by == em();
+        allow delete: if can(w) && resource.data.by == em();
+        allow update: if can(w) && resource.data.by == em() && request.resource.data.by == em();
+      }
+      // الأندرويد بيضيف رسايل من غير تسجيل دخول، بالمفتاح السري للحساب
+      match /inbox/{d} {
+        allow create: if request.resource.data.keys().hasOnly(['text', 'from', 'key', 'status', 'date'])
+          && request.resource.data.text is string && request.resource.data.text.size() < 2000
+          && exists(/databases/$(database)/documents/accounts/$(w)/secret/main)
+          && request.resource.data.key == get(/databases/$(database)/documents/accounts/$(w)/secret/main).data.key
+          && active(w);
+      }
+    }
+
+    // طلبات الدفع: العميل يبعت سكرين، والمدير بس يوافق أو يرفض
+    match /payments/{p} {
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['uid', 'wid', 'email', 'img', 'plan', 'status', 'createdAt'])
+        && (!('plan' in request.resource.data) || request.resource.data.plan in ['m', 'y', 'l'])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.email == em()
+        && member(request.resource.data.wid)
+        && request.resource.data.status == 'pending'
+        && request.resource.data.img is string && request.resource.data.img.size() < 900000;
+      allow read: if admin() || (signedIn() && resource.data.uid == request.auth.uid);
+      allow update, delete: if admin();
+    }
+
+    // أكواد التفعيل: المدير بيعملها، والعميل بيقرا الكود اللي كتبه بس
+    match /promos/{c} {
+      allow get: if signedIn();
+      allow list, create, delete: if admin();
+      allow update: if admin() || (signedIn()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['used'])
+        && resource.data.active == true
+        && resource.data.used < resource.data.max
+        && request.resource.data.used == resource.data.used + 1
+        && existsAfter(D('promos/' + c + '/uses/' + request.auth.uid))
+        && !exists(D('promos/' + c + '/uses/' + request.auth.uid)));
+      match /uses/{w} {
+        allow read: if admin() || (signedIn() && w == request.auth.uid);
+        allow create: if signedIn() && w == request.auth.uid
+          && get(D('accounts/' + w)).data.owner == request.auth.uid
+          && getAfter(D('promos/' + c)).data.used == get(D('promos/' + c)).data.used + 1;
+      }
+    }
+
+    // كود الدعوة: كود قصير بيشاور على حساب صاحبه
+    match /invites/{c} {
+      allow get: if signedIn();
+      allow list: if signedIn() && resource.data.wid == request.auth.uid;
+      allow create: if signedIn() && request.resource.data.wid == request.auth.uid
+        && request.resource.data.keys().hasOnly(['wid', 'at']);
+    }
+
+    // مين سجّل بدعوة مين: مرة واحدة لكل حساب جديد، في أول 7 أيام
+    match /refs/{u} {
+      allow get: if signedIn() && (u == request.auth.uid || resource.data.ref == request.auth.uid);
+      allow list: if admin() || (signedIn() && resource.data.ref == request.auth.uid);
+      allow create: if signedIn() && u == request.auth.uid
+        && request.resource.data.keys().hasOnly(['ref', 'email', 'claimed', 'at'])
+        && request.resource.data.claimed == false
+        && request.resource.data.ref != u
+        && request.resource.data.email == em()
+        && exists(D('accounts/' + request.resource.data.ref))
+        && get(D('accounts/' + u)).data.owner == u
+        && get(D('accounts/' + u)).data.createdAt > request.time - duration.value(7, 'd');
+      allow update: if signedIn() && resource.data.ref == request.auth.uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['claimed'])
+        && resource.data.claimed == false && request.resource.data.claimed == true
+        && u in getAfter(D('accounts/' + request.auth.uid)).data.refBatch;
+      allow delete: if admin();
+    }
+
+    // آخر مرة كل عميل فتح التطبيق (مرة في اليوم): العميل يكتب بتاعه بس، والمدير بس اللي يقرا
+    match /seen/{u} {
+      allow create, update: if authed() && u == request.auth.uid
+        && request.resource.data.keys().hasOnly(['email', 'wid', 'plat', 'last', 'd'])
+        && request.resource.data.last == request.time
+        && request.resource.data.plat in ['android-app', 'android-web', 'ios', 'desktop'];
+      allow read: if admin();
+    }
+
+    // تقييم ورسايل العملا: العميل بيبعت بس، والمدير بس اللي يقرا
+    match /feedback/{id} {
+      allow create: if signedIn() && request.resource.data.uid == request.auth.uid
+        && request.resource.data.keys().hasOnly(['uid', 'email', 'wid', 'stars', 'kind', 'msg', 'app', 'done', 'at'])
+        && request.resource.data.email == em()
+        && request.resource.data.stars is int && request.resource.data.stars >= 0 && request.resource.data.stars <= 5
+        && request.resource.data.msg is string && request.resource.data.msg.size() <= 1500
+        && request.resource.data.done == false;
+      allow read, update, delete: if admin();
+    }
+
+    // بيانات أحمد القديمة (قبل الحسابات): للنقل بس
+    match /{c}/{d} {
+      allow read, write: if admin() && c in ['config', 'tx', 'debts', 'meta', 'inbox', 'secret'];
+    }
+  }
+}
