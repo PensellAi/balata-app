@@ -6,7 +6,7 @@ service cloud.firestore {
     // اللي داخل بإيميل لسه ما أكّدهوش: يستخدم حسابه هو بس، ومايدخلش حساب حد تاني
     function authed() { return request.auth != null; }
     function ownr(w) { return authed() && acct(w).owner == request.auth.uid; }
-    function admin() { return signedIn() && em() == 'ahmedassemads@gmail.com'; }
+    function admin() { return signedIn() && em() == '__OWNER_EMAIL__'; }
     function acct(w) { return get(/databases/$(database)/documents/accounts/$(w)).data; }
     function member(w) { return signedIn() && em() in acct(w).members; }
     function active(w) {

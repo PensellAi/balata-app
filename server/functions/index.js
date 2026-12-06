@@ -27,6 +27,7 @@ const SYS={
 const RULES=`
 Rules:
 - Never use nicknames or pet names (no «يا بطل», «يا باشا», «يا معلم», «يا حبيبي», «يا غالي», «يا فنان», «champ», «buddy»). Use only their real name, and only now and then.
+- If their name is unknown, greet them and ask what to call them; when they answer, call set_name, then continue.
 - The person's name, today's date, their places (wallets/accounts), companies and spending categories come in the first message. Call them by their name sometimes, not every sentence.
 - To record money in, money out or a transfer between their own places, ALWAYS call record_transaction. Never say something was recorded unless the tool returned ok:true.
 - Amounts are Egyptian pounds unless they say otherwise. Words like «ألفين ونص» = 2500.
@@ -49,6 +50,7 @@ const TOOLS=[{functionDeclarations:[
  {name:'get_numbers',description:'Get real numbers from their data.',parameters:{type:'OBJECT',properties:{
   topic:{type:'STRING',enum:['balances','place','month','category','company','debts','goals']},name:{type:'STRING',description:'Place, category or company name when relevant.'},month:{type:'STRING',description:'YYYY-MM, default current month.'}},required:['topic']}},
  {name:'add_item',description:'Add a new place, company or spending category, after the person agreed.',parameters:{type:'OBJECT',properties:{kind:{type:'STRING',enum:['place','company','category']},name:{type:'STRING'}},required:['kind','name']}},
+ {name:'set_name',description:'Save the name the person wants to be called (when they tell you their name).',parameters:{type:'OBJECT',properties:{name:{type:'STRING'}},required:['name']}},
  {name:'open_page',description:'Open a page of the app for them.',parameters:{type:'OBJECT',properties:{page:{type:'STRING',enum:['home','list','bills','tools','report','settings']}},required:['page']}}]}];
 
 const day=()=>new Date(Date.now()+2*3600e3).toISOString().slice(0,10);

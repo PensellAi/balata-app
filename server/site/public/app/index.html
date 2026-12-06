@@ -313,10 +313,10 @@ const normD=v=>{v=String(v||'').trim();if(/^\d{4}-\d{2}-\d{2}$/.test(v))return v
 const lower=x=>String(x||'').trim().toLowerCase();
 const SAFES={cur:'فلوس معايا حاليًا',main:'تحت البلاطة'};
 const PER='__per',OPEN='__open',NEW='__new';
-const DEFAULT_CFG={companies:['Pensell','Mediabuing','Freelancing','Alezz','تصوير'],personalCats:['أكل','شرب','علاج','مواصلات','إيجار','أقساط','جمعية'],locs:[{id:'cash',name:'كاش',unit:'egp'},{id:'vf_ahmed',name:'فودافون كاش أحمد',unit:'egp'},{id:'vf_esraa',name:'فودافون كاش إسراء',unit:'egp'},{id:'ip_qnb',name:'إنستاباي البنك القطري',unit:'egp'},{id:'ip_cib',name:'إنستاباي CIB',unit:'egp'},{id:'gold',name:'سبايك دهب',unit:'g'}],allowed:['ahmedassemads@gmail.com'],admins:['ahmedassemads@gmail.com'],goldPrice:0,p2vf:'vf_esraa'};
+const DEFAULT_CFG={companies:['Pensell','Mediabuing','Freelancing','Alezz','تصوير'],personalCats:['أكل','شرب','علاج','مواصلات','إيجار','أقساط','جمعية'],locs:[{id:'cash',name:'كاش',unit:'egp'},{id:'vf_ahmed',name:'فودافون كاش أحمد',unit:'egp'},{id:'vf_esraa',name:'فودافون كاش إسراء',unit:'egp'},{id:'ip_qnb',name:'إنستاباي البنك القطري',unit:'egp'},{id:'ip_cib',name:'إنستاباي CIB',unit:'egp'},{id:'gold',name:'سبايك دهب',unit:'g'}],allowed:['__OWNER_EMAIL__'],admins:['__OWNER_EMAIL__'],goldPrice:0,p2vf:'vf_esraa'};
 let A=null,cfg=null,txs=[],base=undefined,old={},txUnsub=null,txFrom=null,rolled=false,txReady=false,debts=[],months={},learn={},inbox=[],secret=null,myId=null,canEdit=false,ok=false,started=false,syncing=false,synced=false,lastSync='';
 let txSeen=false,debtsReady=false,billsReady=false;
-const APPV='34';
+const APPV='35';
 /* self-update: if the server has a newer build than this screen, drop every cache and reload once (Android WebView keeps old copies) */
 async function verCheck(){try{const r=await fetch('/version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();if(!j.v||String(j.v)===APPV)return;
  const k='balata_upd_'+j.v;if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,'1');
@@ -915,7 +915,7 @@ function androidGuide(){
   <details><summary class="note">عندك موبايل أندرويد تاني؟</summary><p class="note">استخدم ده بدل اللي فوق على الموبايل التاني:</p><pre dir="ltr">${esc(body(true))}</pre><button class="btn" data-copy="${esc(body(true))}">انسخ</button>
   <label class="f"><span>فودافون كاش على الموبايل التاني يتحسب على</span><select id="p2vf">${opt(locs().filter(l=>l.unit!=='g').map(l=>[l.id,l.name]),cfg?.p2vf||locs().find(l=>l.unit!=='g')?.id)}</select></label></details>
   <p class="note">المفتاح ده سري، ماتبعتهوش لحد.</p><button class="btn dan" data-a="genkey">غيّر المفتاح</button>`}
- return `<ol class="guide"><li>نزّل MacroDroid من Google Play على الأندرويد.</li><li>Add Macro ← Trigger: <b>SMS Received</b>، وفي From اختار Any Number، وفي Text Content اختار Contains واكتب <b>جنيه</b>. اعمل ماكرو تاني بنفس الطريقة واكتب <b>EGP</b> عشان الرسايل الإنجليزي.</li><li>Action: <b>Send Email</b> وسجّل بالجيميل بتاعك.</li><li>To: <b dir="ltr">ahmedassemads@gmail.com</b></li><li>Subject: <b dir="ltr">MONEY-SMS [sms_number] [sms_message]</b> (لازم تبدأ بـ MONEY-SMS)</li><li>Body: <b dir="ltr">[sms_number] [sms_message]</b></li><li>افتح التطبيق هنا ودوس «اسحب الرسايل»، أو هيسحبها لوحده أول ما تفتحه.</li></ol><p class="note">أسامي الاختيارات ممكن تختلف شوية حسب نسخة MacroDroid.</p>`}
+ return `<ol class="guide"><li>نزّل MacroDroid من Google Play على الأندرويد.</li><li>Add Macro ← Trigger: <b>SMS Received</b>، وفي From اختار Any Number، وفي Text Content اختار Contains واكتب <b>جنيه</b>. اعمل ماكرو تاني بنفس الطريقة واكتب <b>EGP</b> عشان الرسايل الإنجليزي.</li><li>Action: <b>Send Email</b> وسجّل بالجيميل بتاعك.</li><li>To: <b dir="ltr">__OWNER_EMAIL__</b></li><li>Subject: <b dir="ltr">MONEY-SMS [sms_number] [sms_message]</b> (لازم تبدأ بـ MONEY-SMS)</li><li>Body: <b dir="ltr">[sms_number] [sms_message]</b></li><li>افتح التطبيق هنا ودوس «اسحب الرسايل»، أو هيسحبها لوحده أول ما تفتحه.</li></ol><p class="note">أسامي الاختيارات ممكن تختلف شوية حسب نسخة MacroDroid.</p>`}
 
 
 const phone2=()=>`<p>اعمل نفس خطوات MacroDroid على الموبايل التاني بالظبط، بس ${A.kind==='firebase'?'في الـBody غيّر <b dir="ltr">[sms_number]</b> لـ <b dir="ltr">PHONE2 [sms_number]</b>':'في الـSubject اكتب <b dir="ltr">MONEY-SMS PHONE2 [sms_number] [sms_message]</b>'}. كده التطبيق هيعرف إن الرسالة جاية من الموبايل التاني.</p>
@@ -1471,7 +1471,7 @@ const pick=a=>a[Math.floor(Math.random()*a.length)];
 function openBot(){if(!ok)return;if(RO()){toast('اشتراكك خلص. اشترك عشان تسجّل تاني');payImg=null;return openSheet('sub')}
  try{localStorage.setItem('balata_bot_seen','1')}catch(e){}$('#fabtip')?.remove();
  BOT.on=true;BOT.lis=false;BOT.im='';$('#bot').hidden=false;document.body.classList.add('botopen');requestAnimationFrame(()=>$('#bot').classList.add('on'));
- const n=fName();if(n&&aiCan()&&!aiOn()){if(!BOT.log.length||BOT.log[BOT.log.length-1].b===0||true){BOT.log.push({b:1,text:'',typing:1,ai:1});AI.cur=BOT.log[BOT.log.length-1]}drawBot();aiStart().then(ok=>{if(!ok){BOT.log=BOT.log.filter(x=>!(x.ai&&x.typing));AI.cur=null;if(!BOT.log.length)openGreet();else drawBot();return}
+ const n=fName();if(aiCan()&&!aiOn()){if(!BOT.log.length||BOT.log[BOT.log.length-1].b===0||true){BOT.log.push({b:1,text:'',typing:1,ai:1});AI.cur=BOT.log[BOT.log.length-1]}drawBot();aiStart().then(ok=>{if(!ok){BOT.log=BOT.log.filter(x=>!(x.ai&&x.typing));AI.cur=null;if(!BOT.log.length)openGreet();else drawBot();return}
   /* like a call: the mic opens right away; typing in the box switches to text */if(BOT.on&&HASMICAI()){if(micOK())aiMicOn();else micAsk()}});return 0}
  if(!BOT.log.length){if(!n){BOT.st={need:'name'};say(BT('أهلًا! أنا بلاطة، مساعدتك في فلوسك 💚 أناديك بإيه؟','أهلًا! أنا بلاطة، مساعدتك في أموالك 💚 بماذا أناديك؟',"Hi! I'm Balata, your money assistant 💚 What should I call you?"))}
   else openGreet()}
@@ -1683,7 +1683,7 @@ function botAct(a,v){const st=BOT.st;
  if(a==='aiok'||a==='aino'){const w=AI.wait;AI.wait=null;const m=BOT.log[BOT.log.length-1];if(m&&m.btns)m.btns=null;drawBot();if(w)w(a==='aiok');return}
  if(a==='link'){try{window.open(v,'_blank')}catch(e){location.href=v}return}
  if(a==='hang')return closeBot();
- if(a==='voice'&&!aiOn()&&!canVoice())return say(BT('موبايلك مافيهوش صوت ست عربي، فهكتبلك بس لحد ما صوت بلاطة الخاص ينزل 💚','لا يوجد صوت نسائي عربي على هاتفك، لذا سأكتب لك فقط إلى أن يتوفر صوت بلاطة الخاص 💚',"Your phone has no female voice for this language, so I'll just type for now 💚"));
+ if(a==='voice'&&!aiOn()&&!canVoice()&&!aiCan())return say(BT('موبايلك مافيهوش صوت ست عربي، فهكتبلك بس لحد ما صوت بلاطة الخاص ينزل 💚','لا يوجد صوت نسائي عربي على هاتفك، لذا سأكتب لك فقط إلى أن يتوفر صوت بلاطة الخاص 💚',"Your phone has no female voice for this language, so I'll just type for now 💚"));
  if(a==='voice'){const p=botSet({voice:!botP().voice});if(!p.voice)aiStopPlay();if(!p.voice)try{speechSynthesis.cancel()}catch(e){}return drawBot()}
  if(a==='manual'){closeBot();return openForm('in')}
  if(a==='say'&&v==='help')return help();
@@ -1887,6 +1887,7 @@ async function aiTool(name,a){
   try{if(a.kind==='place'){if(!locs().some(l=>lower(l.name)===lower(n))){const id='l'+Date.now().toString(36);await A.update('config/main',{locs:[...locs(),{id,name:n,unit:'egp',safes:['cur']}]});cfg={...cfg,locs:[...locs(),{id,name:n,unit:'egp',safes:['cur']}]}}}
    else if(a.kind==='company'){if(!COS().includes(n)){await A.update('config/main',{companies:[...COS(),n]});cfg={...cfg,companies:[...COS(),n]}}}
    else{if(!PCATS().includes(n)){await A.update('config/main',{personalCats:[...PCATS(),n]});cfg={...cfg,personalCats:[...PCATS(),n]}}}return{ok:true,added:n}}catch(e){return{ok:false,error:'failed'}}}
+ if(name==='set_name'){const n=String(a.name||'').trim().split(/\s+/).slice(0,2).join(' ').slice(0,20);if(n.length<2)return{ok:false,need:'name'};botSet({name:n});return{ok:true,saved:n}}
  if(name==='open_page'){const v=a.page;if(LIM()&&(v==='report'||v==='list'))return{ok:false,error:'not_available'};view=v;render();return{ok:true}}
  return{ok:false,error:'unknown_tool'}}
 
@@ -1946,7 +1947,7 @@ document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest
 import {initializeApp} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
 import {getAuth,GoogleAuthProvider,EmailAuthProvider,signInWithPopup,signInWithRedirect,getRedirectResult,signInWithCredential,onAuthStateChanged,signOut,createUserWithEmailAndPassword,signInWithEmailAndPassword,sendEmailVerification,sendPasswordResetEmail,linkWithCredential} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
 import {initializeFirestore,persistentLocalCache,persistentMultipleTabManager,doc,collection,onSnapshot,addDoc,setDoc,updateDoc,deleteDoc,getDoc,getDocs,query,where,limit,writeBatch,Timestamp,serverTimestamp} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
-const OWNER='ahmedassemads@gmail.com';
+const OWNER='__OWNER_EMAIL__';
 const DAY=864e5;
 const CUSTOMER_CFG={companies:['شغلي'],personalCats:['أكل','شرب','علاج','مواصلات','إيجار','أقساط','جمعية'],locs:[{id:'cash',name:'كاش',unit:'egp'},{id:'vf_ahmed',name:'فودافون كاش',unit:'egp'},{id:'ip_qnb',name:'إنستاباي',unit:'egp'},{id:'ip_cib',name:'حساب البنك',unit:'egp'},{id:'gold',name:'دهب',unit:'g'}],goldPrice:0,smsEnabled:false};
 const ms=x=>x==null?0:typeof x==='number'?x:typeof x.toMillis==='function'?x.toMillis():0;
