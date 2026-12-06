@@ -316,7 +316,7 @@ const PER='__per',OPEN='__open',NEW='__new';
 const DEFAULT_CFG={companies:['Pensell','Mediabuing','Freelancing','Alezz','تصوير'],personalCats:['أكل','شرب','علاج','مواصلات','إيجار','أقساط','جمعية'],locs:[{id:'cash',name:'كاش',unit:'egp'},{id:'vf_ahmed',name:'فودافون كاش أحمد',unit:'egp'},{id:'vf_esraa',name:'فودافون كاش إسراء',unit:'egp'},{id:'ip_qnb',name:'إنستاباي البنك القطري',unit:'egp'},{id:'ip_cib',name:'إنستاباي CIB',unit:'egp'},{id:'gold',name:'سبايك دهب',unit:'g'}],allowed:['ahmedassemads@gmail.com'],admins:['ahmedassemads@gmail.com'],goldPrice:0,p2vf:'vf_esraa'};
 let A=null,cfg=null,txs=[],base=undefined,old={},txUnsub=null,txFrom=null,rolled=false,txReady=false,debts=[],months={},learn={},inbox=[],secret=null,myId=null,canEdit=false,ok=false,started=false,syncing=false,synced=false,lastSync='';
 let txSeen=false,debtsReady=false,billsReady=false;
-const APPV='30';
+const APPV='31';
 /* self-update: if the server has a newer build than this screen, drop every cache and reload once (Android WebView keeps old copies) */
 async function verCheck(){try{const r=await fetch('/version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();if(!j.v||String(j.v)===APPV)return;
  const k='balata_upd_'+j.v;if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,'1');
@@ -2015,7 +2015,11 @@ else{
  onAuthStateChanged(auth,async u=>{
   if(!u){if(booted)return location.reload();loginScreen();return}
   if(booted)return location.reload();
-  booted=true;const email=lower(u.email),uid=u.uid,isAdmin=email===OWNER;gate('بيحمّل…');
+  booted=true;
+  /* email confirmed somewhere else (or by the server) since this sign-in: pick it up now, so the security rules see it */
+  if(!u.emailVerified){try{await u.reload();if(auth.currentUser&&auth.currentUser.emailVerified){await auth.currentUser.getIdToken(true);u=auth.currentUser}}catch(e){}}
+  else{try{const r=await u.getIdTokenResult();if(r.claims.email_verified!==true)await u.getIdToken(true)}catch(e){}}
+  const email=lower(u.email),uid=u.uid,isAdmin=email===OWNER;gate('بيحمّل…');
   let wid=null,acct=null;
   try{
    const own=await getDoc(doc(fs,'accounts',uid)).catch(()=>null);
