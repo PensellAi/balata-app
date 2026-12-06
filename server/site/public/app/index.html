@@ -188,7 +188,7 @@ body.ltr .nav button{font-size:11px}
 .lmenu button{background:none;border:0;padding:12px 16px;text-align:start;font:inherit;cursor:pointer;color:var(--ink)}.lmenu button.on{background:var(--em);color:#fff}
 .nbadge{display:inline-grid;place-items:center;min-width:18px;height:18px;border-radius:9px;background:#e5484d;color:#fff;font-size:11px;padding:0 5px;margin-inline-start:3px}
 /* بلاطة */
-.fab.tilefab{background:none;border-radius:20px;width:66px;height:66px;padding:0;box-shadow:none;filter:drop-shadow(0 6px 12px rgba(0,80,50,.35));animation:tbob 3.2s ease-in-out infinite}
+.fab.tilefab{background:none;border-radius:20px;width:66px;height:66px;padding:0;box-shadow:none;filter:drop-shadow(0 6px 12px rgba(0,80,50,.35));animation:tbob 3.2s ease-in-out 3}
 .fab.tilefab svg{width:100%;height:100%;display:block}
 @keyframes tbob{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
 .tile .eyes{transform-origin:50% 44%;transition:transform .09s}.tile .eyes.blink{transform:scaleY(.1)}
@@ -316,7 +316,7 @@ const PER='__per',OPEN='__open',NEW='__new';
 const DEFAULT_CFG={companies:['Pensell','Mediabuing','Freelancing','Alezz','تصوير'],personalCats:['أكل','شرب','علاج','مواصلات','إيجار','أقساط','جمعية'],locs:[{id:'cash',name:'كاش',unit:'egp'},{id:'vf_ahmed',name:'فودافون كاش أحمد',unit:'egp'},{id:'vf_esraa',name:'فودافون كاش إسراء',unit:'egp'},{id:'ip_qnb',name:'إنستاباي البنك القطري',unit:'egp'},{id:'ip_cib',name:'إنستاباي CIB',unit:'egp'},{id:'gold',name:'سبايك دهب',unit:'g'}],allowed:['ahmedassemads@gmail.com'],admins:['ahmedassemads@gmail.com'],goldPrice:0,p2vf:'vf_esraa'};
 let A=null,cfg=null,txs=[],base=undefined,old={},txUnsub=null,txFrom=null,rolled=false,txReady=false,debts=[],months={},learn={},inbox=[],secret=null,myId=null,canEdit=false,ok=false,started=false,syncing=false,synced=false,lastSync='';
 let txSeen=false,debtsReady=false,billsReady=false;
-const APPV='28';
+const APPV='29';
 /* self-update: if the server has a newer build than this screen, drop every cache and reload once (Android WebView keeps old copies) */
 async function verCheck(){try{const r=await fetch('/version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();if(!j.v||String(j.v)===APPV)return;
  const k='balata_upd_'+j.v;if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,'1');
