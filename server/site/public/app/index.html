@@ -316,7 +316,7 @@ const PER='__per',OPEN='__open',NEW='__new';
 const DEFAULT_CFG={companies:['Pensell','Mediabuing','Freelancing','Alezz','تصوير'],personalCats:['أكل','شرب','علاج','مواصلات','إيجار','أقساط','جمعية'],locs:[{id:'cash',name:'كاش',unit:'egp'},{id:'vf_ahmed',name:'فودافون كاش أحمد',unit:'egp'},{id:'vf_esraa',name:'فودافون كاش إسراء',unit:'egp'},{id:'ip_qnb',name:'إنستاباي البنك القطري',unit:'egp'},{id:'ip_cib',name:'إنستاباي CIB',unit:'egp'},{id:'gold',name:'سبايك دهب',unit:'g'}],allowed:['ahmedassemads@gmail.com'],admins:['ahmedassemads@gmail.com'],goldPrice:0,p2vf:'vf_esraa'};
 let A=null,cfg=null,txs=[],base=undefined,old={},txUnsub=null,txFrom=null,rolled=false,txReady=false,debts=[],months={},learn={},inbox=[],secret=null,myId=null,canEdit=false,ok=false,started=false,syncing=false,synced=false,lastSync='';
 let txSeen=false,debtsReady=false,billsReady=false;
-const APPV='33';
+const APPV='34';
 /* self-update: if the server has a newer build than this screen, drop every cache and reload once (Android WebView keeps old copies) */
 async function verCheck(){try{const r=await fetch('/version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();if(!j.v||String(j.v)===APPV)return;
  const k='balata_upd_'+j.v;if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,'1');
@@ -1961,7 +1961,7 @@ else{
  const NAT=(()=>{try{const c=window.Capacitor;return c&&c.isNativePlatform&&c.isNativePlatform()&&c.Plugins&&c.Plugins.FirebaseAuthentication||null}catch(e){return null}})();
  /* errors show inside the sign-in box (a toast would sit behind it) */
  const lerr=m=>{const e=document.getElementById('lg_err');if(e)e.textContent=m;toast(m)};
- const login=async()=>{if(NAT){let step='google';try{const r=await NAT.signInWithGoogle();const t=r&&r.credential&&r.credential.idToken;if(!t)throw new Error('no token from Google');step='firebase';lerr('بيدخل…');await signInWithCredential(auth,GoogleAuthProvider.credential(t))}catch(e){const m=String((e&&e.code?e.code+' ':'')+(e&&e.message||''));if(step==='google'&&/cancel/i.test(m)&&!/developer|28444|10:/i.test(m)){lerr('اتلغى الدخول بجوجل ('+m.slice(0,90)+')');return}lerr('ما قدرش يسجّل دخول ['+step+']: '+m.slice(0,120))}return}
+ const login=async()=>{if(NAT){let step='google';try{let r;try{r=await NAT.signInWithGoogle()}catch(e1){/* Android's new account sheet sometimes fails with «[16] Account reauth failed»: fall back to the classic Google sign-in */const m1=String(e1&&(e1.message||e1.code)||'');if(/\[16\]|reauth|28444|developer|no credential/i.test(m1))r=await NAT.signInWithGoogle({useCredentialManager:false});else throw e1}const t=r&&r.credential&&r.credential.idToken;if(!t)throw new Error('no token from Google');step='firebase';lerr('بيدخل…');await signInWithCredential(auth,GoogleAuthProvider.credential(t))}catch(e){const m=String((e&&e.code?e.code+' ':'')+(e&&e.message||''));if(step==='google'&&/cancel/i.test(m)&&!/developer|28444|10:/i.test(m)){lerr('اتلغى الدخول بجوجل ('+m.slice(0,90)+')');return}lerr('ما قدرش يسجّل دخول ['+step+']: '+m.slice(0,120))}return}
  try{await signInWithPopup(auth,prov)}catch(e){if(e?.code==='auth/popup-closed-by-user'||e?.code==='auth/cancelled-popup-request')return;try{await signInWithRedirect(auth,prov)}catch(e2){lerr('ما قدرش يسجّل دخول، جرّب تاني')}}};
  const out=async()=>{try{if(NAT)await NAT.signOut()}catch(e){}await signOut(auth);location.reload()};
  if(!NAT)getRedirectResult(auth).catch(()=>{});
