@@ -70,7 +70,7 @@ textarea{min-height:120px}
 .chip{min-height:48px;padding:0 18px;border-radius:24px;border:1px solid var(--ln);background:var(--card);cursor:pointer;font-weight:500;font-size:16px}
 .chip.sug{background:var(--em);color:#fff;border-color:var(--em)}
 .err{color:var(--red);font-size:14px;min-height:20px}
-.toast{position:fixed;bottom:calc(150px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;display:none;gap:14px;align-items:center;z-index:20;max-width:90vw}
+.toast{position:fixed;bottom:calc(150px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;display:none;gap:14px;align-items:center;z-index:60;max-width:90vw}
 .toast.on{display:flex}.toast button{background:none;border:0;color:var(--em);font-weight:700;cursor:pointer;min-height:36px}
 table{width:100%;border-collapse:collapse;font-size:15px}
 th,td{padding:10px 6px;border-bottom:1px solid var(--ln);text-align:start}
@@ -316,7 +316,7 @@ const PER='__per',OPEN='__open',NEW='__new';
 const DEFAULT_CFG={companies:['Pensell','Mediabuing','Freelancing','Alezz','تصوير'],personalCats:['أكل','شرب','علاج','مواصلات','إيجار','أقساط','جمعية'],locs:[{id:'cash',name:'كاش',unit:'egp'},{id:'vf_ahmed',name:'فودافون كاش أحمد',unit:'egp'},{id:'vf_esraa',name:'فودافون كاش إسراء',unit:'egp'},{id:'ip_qnb',name:'إنستاباي البنك القطري',unit:'egp'},{id:'ip_cib',name:'إنستاباي CIB',unit:'egp'},{id:'gold',name:'سبايك دهب',unit:'g'}],allowed:['ahmedassemads@gmail.com'],admins:['ahmedassemads@gmail.com'],goldPrice:0,p2vf:'vf_esraa'};
 let A=null,cfg=null,txs=[],base=undefined,old={},txUnsub=null,txFrom=null,rolled=false,txReady=false,debts=[],months={},learn={},inbox=[],secret=null,myId=null,canEdit=false,ok=false,started=false,syncing=false,synced=false,lastSync='';
 let txSeen=false,debtsReady=false,billsReady=false;
-const APPV='32';
+const APPV='33';
 /* self-update: if the server has a newer build than this screen, drop every cache and reload once (Android WebView keeps old copies) */
 async function verCheck(){try{const r=await fetch('/version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();if(!j.v||String(j.v)===APPV)return;
  const k='balata_upd_'+j.v;if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,'1');
@@ -1959,8 +1959,10 @@ else{
  let fs;try{fs=initializeFirestore(app,{localCache:persistentLocalCache({tabManager:persistentMultipleTabManager()})})}catch(e){fs=initializeFirestore(app,{})}
  const prov=new GoogleAuthProvider();prov.setCustomParameters({prompt:'select_account'});
  const NAT=(()=>{try{const c=window.Capacitor;return c&&c.isNativePlatform&&c.isNativePlatform()&&c.Plugins&&c.Plugins.FirebaseAuthentication||null}catch(e){return null}})();
- const login=async()=>{if(NAT){try{const r=await NAT.signInWithGoogle();const t=r&&r.credential&&r.credential.idToken;if(!t)throw new Error('no token');await signInWithCredential(auth,GoogleAuthProvider.credential(t))}catch(e){const m=String(e&&(e.message||e.code)||'');if(/cancel/i.test(m)&&!/developer|28444|10:/i.test(m)){toast('اتلغى الدخول. لو اخترت الحساب ومادخلش، جرّب «الدخول بالإيميل»');return}toast('ما قدرش يسجّل دخول ('+m.slice(0,80)+')')}return}
- try{await signInWithPopup(auth,prov)}catch(e){if(e?.code==='auth/popup-closed-by-user'||e?.code==='auth/cancelled-popup-request')return;try{await signInWithRedirect(auth,prov)}catch(e2){toast('ما قدرش يسجّل دخول، جرّب تاني')}}};
+ /* errors show inside the sign-in box (a toast would sit behind it) */
+ const lerr=m=>{const e=document.getElementById('lg_err');if(e)e.textContent=m;toast(m)};
+ const login=async()=>{if(NAT){let step='google';try{const r=await NAT.signInWithGoogle();const t=r&&r.credential&&r.credential.idToken;if(!t)throw new Error('no token from Google');step='firebase';lerr('بيدخل…');await signInWithCredential(auth,GoogleAuthProvider.credential(t))}catch(e){const m=String((e&&e.code?e.code+' ':'')+(e&&e.message||''));if(step==='google'&&/cancel/i.test(m)&&!/developer|28444|10:/i.test(m)){lerr('اتلغى الدخول بجوجل ('+m.slice(0,90)+')');return}lerr('ما قدرش يسجّل دخول ['+step+']: '+m.slice(0,120))}return}
+ try{await signInWithPopup(auth,prov)}catch(e){if(e?.code==='auth/popup-closed-by-user'||e?.code==='auth/cancelled-popup-request')return;try{await signInWithRedirect(auth,prov)}catch(e2){lerr('ما قدرش يسجّل دخول، جرّب تاني')}}};
  const out=async()=>{try{if(NAT)await NAT.signOut()}catch(e){}await signOut(auth);location.reload()};
  if(!NAT)getRedirectResult(auth).catch(()=>{});
  let booted=false;
@@ -1986,7 +1988,7 @@ else{
    if(LM==='up'&&p!==$$('lg_p2').value)return err('الباسورد مش زي بعض');$$('lg_go').disabled=true;
    try{if(LM==='up'){const c=await createUserWithEmailAndPassword(auth,e,p);try{await sendEmailVerification(c.user)}catch(x){}}else await signInWithEmailAndPassword(auth,e,p)}catch(x){err(aerr(x));$$('lg_go').disabled=false}};
   $$('lg_go').onclick=go;$$('lg_p').onkeydown=k=>{if(k.key==='Enter'&&LM==='in')go()};
-  if($$('lg_f'))$$('lg_f').onclick=async()=>{const e=$$('lg_e').value.trim();if(!/^\S+@\S+\.\S+$/.test(e))return err('اكتب إيميلك الأول وبعدين دوس «نسيت الباسورد»');try{await sendPasswordResetEmail(auth,e)}catch(x){if(x&&x.code==='auth/invalid-email')return err(aerr(x))}err('');toast('لو الإيميل ده عليه حساب، هيوصلك لينك تغيّر بيه الباسورد. بص في الـSpam كمان')}}
+  if($$('lg_f'))$$('lg_f').onclick=async()=>{const e=$$('lg_e').value.trim();if(!/^\S+@\S+\.\S+$/.test(e))return err('اكتب إيميلك الأول وبعدين دوس «نسيت الباسورد»');try{await sendPasswordResetEmail(auth,e)}catch(x){if(x&&x.code==='auth/invalid-email')return err(aerr(x))}err('✓ لو الإيميل ده عليه حساب، هيوصلك لينك تغيّر بيه الباسورد. بص في الـSpam كمان. ولو حسابك اتعمل بجوجل ومالوش باسورد، ادخل بجوجل وضيف باسورد من الإعدادات')}}
  function verifyScreen(u){const g=document.getElementById('gate');g.hidden=false;
   g.innerHTML=`<div class="login"><img src="/icon-192.png" alt="" class="login-logo"><h1>أكّد إيميلك</h1><p>بعتنالك رسالة على <b dir="ltr">${String(u.email||'').replace(/[<>&"]/g,'')}</b>. افتح اللينك اللي فيها، وارجع دوس «أكّدت».</p><p class="note">لو مش لاقيها، بص في الـSpam.</p>
   <button class="btn em big" id="vf_ok" style="width:100%">أكّدت</button><button class="btn" id="vf_re" style="width:100%;margin-top:8px">ابعت الرسالة تاني</button><button class="lnk" id="vf_out" style="margin-top:12px">خروج</button><p class="err" id="vf_err"></p></div>`;
