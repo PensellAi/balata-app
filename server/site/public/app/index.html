@@ -322,7 +322,7 @@ const PER='__per',OPEN='__open',NEW='__new';
 const DEFAULT_CFG={companies:['Pensell','Mediabuing','Freelancing','Alezz','تصوير'],personalCats:['أكل','شرب','علاج','مواصلات','إيجار','أقساط','جمعية'],locs:[{id:'cash',name:'كاش',unit:'egp'},{id:'vf_ahmed',name:'فودافون كاش أحمد',unit:'egp'},{id:'vf_esraa',name:'فودافون كاش إسراء',unit:'egp'},{id:'ip_qnb',name:'إنستاباي البنك القطري',unit:'egp'},{id:'ip_cib',name:'إنستاباي CIB',unit:'egp'},{id:'gold',name:'سبايك دهب',unit:'g'}],allowed:['__OWNER_EMAIL__'],admins:['__OWNER_EMAIL__'],goldPrice:0,p2vf:'vf_esraa'};
 let A=null,cfg=null,txs=[],base=undefined,old={},txUnsub=null,txFrom=null,rolled=false,txReady=false,debts=[],months={},learn={},inbox=[],secret=null,myId=null,canEdit=false,ok=false,started=false,syncing=false,synced=false,lastSync='';
 let txSeen=false,debtsReady=false,billsReady=false;
-const APPV='40';
+const APPV='41';
 /* self-update: if the server has a newer build than this screen, drop every cache and reload once (Android WebView keeps old copies) */
 async function verCheck(){try{const r=await fetch('/version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();if(!j.v||String(j.v)===APPV)return;
  const k='balata_upd_'+j.v;if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,'1');
@@ -845,13 +845,14 @@ async function doShare(){if(A&&A.unverified){toast('أكّد إيميلك الأ
 async function doClaim(){if(A&&A.unverified){toast('أكّد إيميلك الأول من الإعدادات');return}try{await A.claimRef();toast('اتضاف شهر لاشتراكك 🎉')}catch(e){toast(String(e&&e.message)==='few'?'لسه محتاج 3 صحاب':'ما اتحفظش، جرّب تاني')}}
 async function doUseInv(){const i=$('#invc'),er=$('#inverr');try{await A.useInvite(i&&i.value);toast('تمام، صاحبك هياخد نقطة 👍');render()}catch(e){if(er)er.textContent=String(e&&e.message)==='self'?'ده كودك إنت':'الكود مش صح'}}
 function promosAdminHTML(){const ad=A.admin;if(!ad||!ad.promos)return '';const L=ad.promos().slice().sort((a,b)=>ms0(b.createdAt)-ms0(a.createdAt));const TN={m:'شهر',y:'سنة',l:'مدى الحياة'};
- return `<h2>أكواد التفعيل</h2><div class="card"><div class="g3"><input id="pcode" dir="ltr" placeholder="الكود (فاضي = عشوائي)" style="text-transform:uppercase"><select id="ptype"><option value="m">شهر</option><option value="y">سنة</option><option value="l">مدى الحياة</option></select><input id="pmax" type="number" inputmode="numeric" value="1" placeholder="عدد مرات الاستخدام"></div><p class="note">عدد مرات الاستخدام = كام عميل مختلف يقدر يستخدم نفس الكود.</p><button class="btn em" style="width:100%" data-a="addpromo">اعمل الكود</button></div>
- <div class="list">${L.map(p=>`<div class="acc"><div><b dir="ltr">${esc(p.id)}</b> <button class="btn" data-copy="${esc(p.id)}">انسخ</button><br><span class="s ${p.active?'pos':'neg'}">${TN[p.type]||''} · استُخدم ${p.used||0} من ${p.max||0}${p.active?'':' · موقوف'}</span></div><div class="row"><button class="btn" data-ptog="${esc(p.id)}" data-on="${p.active?'0':'1'}">${p.active?'وقّف':'شغّل'}</button><button class="btn dan" data-pdel="${esc(p.id)}">${lockArm==='p'+p.id?'متأكد؟ امسح':'امسح'}</button></div></div>`).join('')||'<p class="empty">مفيش أكواد.</p>'}</div>`}
+ return `<h2>أكواد التفعيل</h2><div class="card"><div class="g3"><input id="pcode" dir="ltr" placeholder="الكود (فاضي = عشوائي)" style="text-transform:uppercase"><select id="ptype"><option value="m">شهر</option><option value="y">سنة</option><option value="l">مدى الحياة</option></select><input id="pmax" type="number" inputmode="numeric" value="1" placeholder="عدد مرات الاستخدام"></div><label class="f"><span>آخر يوم للكود (اختياري)</span><input id="pexp" type="date"></label><p class="note">عدد مرات الاستخدام = كام عميل مختلف يقدر يستخدم نفس الكود.</p><button class="btn em" style="width:100%" data-a="addpromo">اعمل الكود</button></div>
+ <div class="list">${L.map(p=>`<div class="acc"><div><b dir="ltr">${esc(p.id)}</b> <button class="btn" data-copy="${esc(p.id)}">انسخ</button><br><span class="s ${p.active?'pos':'neg'}">${TN[p.type]||''} · استُخدم ${p.used||0} من ${p.max||0}${p.expires?' · لحد '+esc(dt(ms0(p.expires))):''}${p.expires&&ms0(p.expires)<Date.now()?' · خلص':''}${p.active?'':' · موقوف'}</span></div><div class="row"><button class="btn" data-ptog="${esc(p.id)}" data-on="${p.active?'0':'1'}">${p.active?'وقّف':'شغّل'}</button><button class="btn dan" data-pdel="${esc(p.id)}">${lockArm==='p'+p.id?'متأكد؟ امسح':'امسح'}</button></div></div>`).join('')||'<p class="empty">مفيش أكواد.</p>'}</div>`}
 const ms0=x=>x==null?0:typeof x==='number'?x:typeof x.toMillis==='function'?x.toMillis():0;
 async function doAddPromo(){let c=($('#pcode').value||'').trim().toUpperCase().replace(/[^A-Z0-9_-]/g,'');const t=$('#ptype').value,mx=Math.max(1,Math.floor(+$('#pmax').value||1));
- if(!c){const A2='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';c='BL';for(let i=0;i<6;i++)c+=A2[Math.floor(Math.random()*A2.length)]}
+ if(!c){const A2='ABCDEFGHJKLMNPQRSTUVWXYZ23456789',r=crypto.getRandomValues(new Uint8Array(10));c='BL';for(let i=0;i<10;i++)c+=A2[r[i]%32]}
+ const ex=($('#pexp')||{}).value||'';const exp=/^\d{4}-\d{2}-\d{2}$/.test(ex)?new Date(ex+'T23:59:59+02:00').getTime():0;if(exp&&exp<Date.now())return toast('التاريخ ده عدّى');
  if(c.length<3)return toast('الكود قصير');if(A.admin.promos().some(p=>p.id===c))return toast('الكود ده موجود');
- try{await A.admin.addPromo(c,t,mx);copyText(c);toast('اتعمل '+c+' واتنسخ')}catch(e){toast('ما اتحفظش')}}
+ try{await A.admin.addPromo(c,t,mx,exp);copyText(c);toast('اتعمل '+c+' واتنسخ')}catch(e){toast('ما اتحفظش')}}
 
 /* subscription */
 const isImg=u=>/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(String(u||''));
@@ -1918,7 +1919,8 @@ async function aiTool(name,a){
 
 
 /* ---- everything else in the app: Balata drives the same screens a person would, so every rule and check still applies ---- */
-function aiAsk(line){if(botP().auto)return Promise.resolve(true);return new Promise(r=>{AI.wait=r;BOT.log.push({b:1,text:BT('أنفّذ ده؟','أنفّذ هذا؟','Do this?'),card:esc(line),btns:[[BT('نفّذ ✓','نفّذ ✓','Do it ✓'),'aiok',''],[BT('إلغاء','إلغاء','Cancel'),'aino','']]});drawBot();setTimeout(()=>{if(AI.wait===r){AI.wait=null;r(false)}},90000)})}
+/* must=true: deleting always waits for a tap, even when «save right away» is on, so no text she reads can make her delete */
+function aiAsk(line,must){if(botP().auto&&!must)return Promise.resolve(true);return new Promise(r=>{AI.wait=r;BOT.log.push({b:1,text:BT('أنفّذ ده؟','أنفّذ هذا؟','Do this?'),card:esc(line),btns:[[BT('نفّذ ✓','نفّذ ✓','Do it ✓'),'aiok',''],[BT('إلغاء','إلغاء','Cancel'),'aino','']]});drawBot();setTimeout(()=>{if(AI.wait===r){AI.wait=null;r(false)}},90000)})}
 /* open a sheet with the values set, then press its save button in code; whatever error the sheet shows comes back */
 async function viaSheet(st,save){paint();try{await save()}catch(e){}const err=sheetMode&&st&&st.err?st.err:'';if(sheetMode)closeSheet();return err?{ok:false,error:err}:{ok:true}}
 const txBrief=t=>({id:t.id,date:t.date,kind:t.type==='move'?'transfer':t.type==='adj'?'balance_fix':t.type,amount:+t.amt||0,place:t.loc==='credit'?'credit card':lName(t.loc),to_place:t.tloc?lName(t.tloc):undefined,company:t.co===PER?undefined:t.co===OPEN?'not income':t.co||undefined,category:t.co===PER?t.cat:undefined,person:t.party||undefined,note:t.note||undefined});
@@ -1945,7 +1947,7 @@ const ADD_TOOLS={
   if(a.category){const c=botList(nm(a.category),PCATS(),catX);if(!c){closeSheet();return{ok:false,error:'unknown_category',options:PCATS()}}F.co=PER;F.cat=c}
   if(a.person!=null)F.party=String(a.person);if(a.note!=null)F.note=String(a.note);
   const r=await viaSheet(F,saveForm);if(r.ok)(BOT.ops=BOT.ops||[]).push({label:'edit',fn:async()=>{const{id,...body}=before;const cur=findTx(id);await A.set('tx/'+id,body);await adjustBase(cur||null,body)}});return r},
- async delete_transaction(a){const t=findTx(a.id);if(!t)return{ok:false,error:'not_found_use_find_transactions'};if(!await aiAsk('مسح عملية '+fmt(t.amt)+' ج · '+(t.co===PER?t.cat:t.co||'')+' · '+t.date))return{ok:false,status:'cancelled'};
+ async delete_transaction(a){const t=findTx(a.id);if(!t)return{ok:false,error:'not_found_use_find_transactions'};if(!await aiAsk('مسح عملية '+fmt(t.amt)+' ج · '+(t.co===PER?t.cat:t.co||'')+' · '+t.date,1))return{ok:false,status:'cancelled'};
   const{id,...body}=t;try{await A.del('tx/'+id);await adjustBase(t,null)}catch(e){return{ok:false,error:'failed'}}(BOT.ops=BOT.ops||[]).push({label:'delete',fn:async()=>{await A.set('tx/'+id,body);await adjustBase(null,body)}});return{ok:true,deleted:txBrief(t)}},
  async list_debts(){if(LIM())return{ok:false,error:'not_available_for_this_member'};return{ok:true,debts:openDebts().map(d=>({id:d.id,direction:d.dir==='lee'?'owed_to_me':'i_owe',kind:d.kind==='loan'?'loan':'work',person:d.party,remaining:remOf(d),company:d.co===PER?'personal':d.co||undefined}))}},
  async add_debt(a){if(LIM())return{ok:false,error:'not_available_for_this_member'};const dir=a.direction==='i_owe'?'alaya':'lee',kind=a.kind==='loan'?'loan':'due';
@@ -1957,7 +1959,7 @@ const ADD_TOOLS={
  async pay_debt(a){const d=debtOf(a.id);if(!d)return{ok:false,error:'not_found_use_list_debts'};const l=a.place?aiPlace(a.place,d.dir!=='lee'):(curLocs(false).length===1?curLocs(false)[0][1]:null);if(!l||l==='MAIN')return{ok:false,need:'place',options:curLocs(d.dir!=='lee').map(x=>x[0])};
   if(!await aiAsk((d.dir==='lee'?'تحصيل ':'سداد ')+fmt(a.amount)+' ج · '+d.party+' · '+lName(l)))return{ok:false,status:'cancelled'};
   const before=remOf(d);openDebt(a.id);D.amt=String(+a.amount);D.loc=l;D.safe=safeFor(l);if(/^\d{4}-\d{2}-\d{2}$/.test(a.date||''))D.date=a.date;const r=await viaSheet(D,payDebt);if(r.ok)r.remaining=Math.max(0,before-a.amount);return r},
- async delete_debt(a){const d=debtOf(a.id);if(!d)return{ok:false,error:'not_found_use_list_debts'};if(!await aiAsk('مسح '+d.party+' · '+fmt(remOf(d))+' ج'))return{ok:false,status:'cancelled'};openDebt(a.id);D.del=1;return viaSheet(D,delDebt)},
+ async delete_debt(a){const d=debtOf(a.id);if(!d)return{ok:false,error:'not_found_use_list_debts'};if(!await aiAsk('مسح '+d.party+' · '+fmt(remOf(d))+' ج',1))return{ok:false,status:'cancelled'};openDebt(a.id);D.del=1;return viaSheet(D,delDebt)},
  async list_bills(){const due=x=>({id:x.b.id,name:x.b.name,due_now:x.amt,times:x.n,since:x.date});return{ok:true,bills:bills.map(b=>({id:b.id,name:b.name,amount:+b.amt,frequency:b.freq,first_due:b.due})),bills_due_now:billsOpen().map(due),fixed_incomes:incs.map(b=>({id:b.id,name:b.name,amount:+b.amt,frequency:b.freq,first_due:b.due,company:b.co})),incomes_due_now:incOpen().map(due)}},
  async add_bill(a){if(!await aiAsk((a.income?'دخل ثابت ':'التزام ')+a.name+' · '+fmt(a.amount)+' ج · '+(FREQ[a.frequency]||'')))return{ok:false,status:'cancelled'};
   openBill(null,a.income?1:0);Object.assign(BL,{name:String(a.name||''),amt:String(+a.amount||''),freq:['once','monthly','yearly'].includes(a.frequency)?a.frequency:'monthly',due:/^\d{4}-\d{2}-\d{2}$/.test(a.due||'')?a.due:today(),life:'1',past:''});
@@ -1967,9 +1969,9 @@ const ADD_TOOLS={
   const l=a.place?aiPlace(a.place,!inc):(curLocs(!inc).length===1?curLocs(!inc)[0][1]:null);if(!l||l==='MAIN')return{ok:false,need:'place',options:curLocs(!inc).map(x=>x[0])};
   if(!await aiAsk((inc?'قبض ':'دفع ')+o.b.name+' · '+fmt(+a.amount>0?a.amount:o.amt)+' ج · '+lName(l)))return{ok:false,status:'cancelled'};
   openBillPay(a.id,o.key,inc?1:0);if(+a.amount>0)BL.amt=String(+a.amount);BL.loc=l;BL.safe=l==='credit'?'cur':safeFor(l);if(/^\d{4}-\d{2}-\d{2}$/.test(a.date||''))BL.date=a.date;return viaSheet(BL,payBill)},
- async delete_bill(a){const inc=incs.some(b=>b.id===a.id);const b=(inc?incs:bills).find(x=>x.id===a.id);if(!b)return{ok:false,error:'not_found_use_list_bills'};if(!await aiAsk('مسح '+b.name))return{ok:false,status:'cancelled'};openBill(a.id,inc?1:0);BL.del=1;return viaSheet(BL,delBill)},
+ async delete_bill(a){const inc=incs.some(b=>b.id===a.id);const b=(inc?incs:bills).find(x=>x.id===a.id);if(!b)return{ok:false,error:'not_found_use_list_bills'};if(!await aiAsk('مسح '+b.name,1))return{ok:false,status:'cancelled'};openBill(a.id,inc?1:0);BL.del=1;return viaSheet(BL,delBill)},
  async manage_list(a){if(!canEdit)return{ok:false,error:'only_the_account_owner_can_change_this'};const n=String(a.name||'').trim(),nn=String(a.new_name||'').trim();if(!n)return{ok:false,need:'name'};
-  if(!await aiAsk({add:'إضافة',remove:'شيل',rename:'تغيير اسم'}[a.action]+' '+n+(nn?' ← '+nn:'')))return{ok:false,status:'cancelled'};
+  if(!await aiAsk({add:'إضافة',remove:'شيل',rename:'تغيير اسم'}[a.action]+' '+n+(nn?' ← '+nn:''),a.action==='remove'))return{ok:false,status:'cancelled'};
   try{if(a.list==='place'){const L=locs();const exact=L.find(x=>lower(x.name)===lower(n));
     if(a.action==='add'){if(exact&&!exact.off&&(!Array.isArray(exact.safes)||exact.safes.includes('cur')))return{ok:true,already:true};
      if(exact){await cfgUp({locs:L.map(x=>x===exact?{...x,off:false,safes:[...new Set([...(Array.isArray(x.safes)&&!x.off?x.safes:[]),'cur'])]}:x)});return{ok:true,restored:true}}
@@ -1990,7 +1992,7 @@ const ADD_TOOLS={
    return{ok:true}}catch(e){return{ok:false,error:'failed'}}},
  async saving_goal(a){if(!canEdit)return{ok:false,error:'only_the_account_owner_can_change_this'};const G=GOALS();
   if(a.action==='add'){if(!(+a.amount>0))return{ok:false,need:'amount'};if(!await aiAsk('هدف '+a.name+' · '+fmt(a.amount)+' ج'))return{ok:false,status:'cancelled'};await cfgUp({goals:[...G,{id:'g'+Date.now().toString(36),name:String(a.name).slice(0,40),amt:+a.amount}]});return{ok:true}}
-  const g=G.find(x=>lower(x.name)===lower(a.name))||G.find(x=>nz(x.name).includes(nz(a.name)));if(!g)return{ok:false,error:'not_found',goals:G.map(x=>x.name)};if(!await aiAsk('شيل هدف '+g.name))return{ok:false,status:'cancelled'};await cfgUp({goals:G.filter(x=>x!==g)});return{ok:true}},
+  const g=G.find(x=>lower(x.name)===lower(a.name))||G.find(x=>nz(x.name).includes(nz(a.name)));if(!g)return{ok:false,error:'not_found',goals:G.map(x=>x.name)};if(!await aiAsk('شيل هدف '+g.name,1))return{ok:false,status:'cancelled'};await cfgUp({goals:G.filter(x=>x!==g)});return{ok:true}},
  async make_invoice(a){const L=openDebts('lee');if(!L.length)return{ok:false,error:'nobody_owes_money'};const q=nz(a.person||'');
   const ds=L.filter(d=>nz(d.party)===q);const hit=ds.length?ds:L.filter(d=>q&&(nz(d.party).includes(q)||q.includes(nz(d.party))));const names=[...new Set(hit.map(d=>d.party))];
   if(names.length!==1)return{ok:false,error:names.length?'which_person':'person_not_found',options:names.length?names:[...new Set(L.map(d=>d.party))]};
@@ -2288,7 +2290,7 @@ else{
   const PROMO_DAYS={m:31,y:366,l:36500};
   const redeem=async raw=>{const code=String(raw||'').trim().toUpperCase();if(!/^[A-Z0-9_-]{3,20}$/.test(code))throw new Error('bad');
    if(!isOwner)throw new Error('owner');const pr=await getDoc(doc(fs,'promos',code));if(!pr.exists())throw new Error('bad');const P2=pr.data();
-   if(!P2.active)throw new Error('off');if((P2.used||0)>=(P2.max||0))throw new Error('full');
+   if(!P2.active)throw new Error('off');if(P2.expires&&ms(P2.expires)<Date.now())throw new Error('off');if((P2.used||0)>=(P2.max||0))throw new Error('full');
    const u=await getDoc(doc(fs,'promos',code,'uses',uid)).catch(()=>null);if(u&&u.exists())throw new Error('used');
    const b=writeBatch(fs);b.update(doc(fs,'promos',code),{used:(P2.used||0)+1});b.set(doc(fs,'promos',code,'uses',uid),{email,at:serverTimestamp()});
    const life=P2.type==='l';b.update(accRef(wid),{paidUntil:life?Timestamp.fromMillis(Date.now()+36500*DAY):extend(PROMO_DAYS[P2.type]||31),promo:code});await b.commit();return P2.type};
@@ -2308,7 +2310,7 @@ else{
    seen:()=>seen,
    activity:async(id,since)=>{const s=await getDocs(query(collection(fs,'accounts',id,'tx'),where('at','>=',since)));return s.docs.map(d=>{const x=d.data();return{at:+x.at||0,by:x.by||''}})},
    promos:()=>promos,feedback:()=>fbs,fbDone:id=>updateDoc(doc(fs,'feedback',id),{done:true}),
-   addPromo:(code,type,max)=>setDoc(doc(fs,'promos',code),{type,max,used:0,active:true,createdAt:serverTimestamp()}),
+   addPromo:(code,type,max,exp)=>setDoc(doc(fs,'promos',code),{type,max,used:0,active:true,createdAt:serverTimestamp(),...(exp?{expires:Timestamp.fromMillis(exp)}:{})}),
    togglePromo:(code,on)=>updateDoc(doc(fs,'promos',code),{active:on}),
    delPromo:code=>deleteDoc(doc(fs,'promos',code))}:null;
   let promos=[],fbs=[],seen=[],payHist=[],revs=[];

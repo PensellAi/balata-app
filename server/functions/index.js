@@ -11,7 +11,7 @@ const KEY=defineSecret('GEMINI_KEY');
 const OWNER=(process.env.BALATA_OWNER||'').toLowerCase();
 const LIMIT={sub:40,trial:6,all:1500};
 const VOICES=['Kore','Aoede','Leda','Zephyr','Callirrhoe','Despina'];
-const ORIGINS=[/^https:\/\/balata-app\.web\.app$/,/^https:\/\/[a-z0-9-]+\.(web\.app|firebaseapp\.com)$/,/^capacitor:\/\/localhost$/,/^https?:\/\/localhost(:\d+)?$/];
+const ORIGINS=[/^https:\/\/balata-app\.web\.app$/,/^https:\/\/(my-money-1a67e|balata-app)\.(web\.app|firebaseapp\.com)$/,/^capacitor:\/\/localhost$/,/^https?:\/\/localhost(:\d+)?$/];
 let MODEL=null,MODEL_AT=0;
 
 /* newest Gemini model that can hold a live voice conversation */
@@ -70,6 +70,12 @@ const TOOLS=[{functionDeclarations:[
  {name:'set_name',description:'Save the name the person wants to be called (when they tell you their name).',parameters:{type:'OBJECT',properties:{name:{type:'STRING'}},required:['name']}},
  {name:'open_page',description:'Open a page of the app for them.',parameters:{type:'OBJECT',properties:{page:{type:'STRING',enum:['home','list','bills','tools','report','settings']}},required:['page']}}]}];
 
+/* the one-time pass only works for Balata: model, voice, instructions and tools are locked by Google,
+   and it stops working when the plan's time is up, so it can't be reused as a free general Gemini key */
+function tokenConfig({now,model,voice,system,maxMs}){return{uses:1,expireTime:new Date(now+maxMs+60e3).toISOString(),newSessionExpireTime:new Date(now+90e3).toISOString(),
+ liveConnectConstraints:{model,config:{responseModalities:['AUDIO'],speechConfig:{voiceConfig:{prebuiltVoiceConfig:{voiceName:voice}}},systemInstruction:{parts:[{text:system}]},tools:TOOLS}},
+ lockAdditionalFields:[],httpOptions:{apiVersion:'v1alpha'}}}
+exports._tokenConfig=tokenConfig;exports._ORIGINS=ORIGINS;
 const day=()=>new Date(Date.now()+2*3600e3).toISOString().slice(0,10);
 const ms=x=>x&&x.toMillis?x.toMillis():+x||0;
 
@@ -96,7 +102,7 @@ exports.balataAI=onRequest({region:'europe-west1',secrets:[KEY],cors:ORIGINS,mem
   if(left<0)return res.status(429).json({error:'limit',plan});
   const ai=new GoogleGenAI({apiKey:KEY.value(),httpOptions:{apiVersion:'v1alpha'}});
   const model=await pickModel(ai);
-  const tok=await ai.authTokens.create({config:{uses:1,expireTime:new Date(now+20*60e3).toISOString(),newSessionExpireTime:new Date(now+90e3).toISOString(),httpOptions:{apiVersion:'v1alpha'}}});
-  const lang=['eg','ar','en'].includes(b.lang)?b.lang:'eg';
-  res.json({token:tok.name,model,voice,system:SYS[lang]+RULES,tools:TOOLS,left,plan,maxMs:plan==='sub'?15*60e3:6*60e3});
+  const lang=['eg','ar','en'].includes(b.lang)?b.lang:'eg';const system=SYS[lang]+RULES,maxMs=plan==='sub'?15*60e3:6*60e3;
+  const tok=await ai.authTokens.create({config:tokenConfig({now,model,voice,system,maxMs})});
+  res.json({token:tok.name,model,voice,system,tools:TOOLS,left,plan,maxMs});
  }catch(e){console.error('balataAI',e&&e.message);res.status(500).json({error:'server'})}});

@@ -26,6 +26,8 @@ service cloud.firestore {
         || !('logo' in request.resource.data.profile)
         || (request.resource.data.profile.logo is string && request.resource.data.profile.logo.size() < 250000);
     }
+    // كود التفعيل ليه آخر يوم (اختياري)
+    function notExpired(p) { return p.get('expires', null) == null || request.time < p.expires; }
     function D(p) { return path('/databases/' + database + '/documents/' + p); }
     // مدّة الاشتراك الجديدة: من النهارده أو من آخر الاشتراك الحالي، أيهم أبعد
     function okUntil(days) {
@@ -65,6 +67,7 @@ service cloud.firestore {
         && existsAfter(D('promos/' + request.resource.data.promo + '/uses/' + w))
         && !exists(D('promos/' + request.resource.data.promo + '/uses/' + w))
         && get(D('promos/' + request.resource.data.promo)).data.active == true
+        && notExpired(get(D('promos/' + request.resource.data.promo)).data)
         && okPromo(get(D('promos/' + request.resource.data.promo)).data.type);
       // شهر هدية لكل 3 صحاب سجّلوا بلينك الدعوة
       allow update: if signedIn() && resource.data.owner == request.auth.uid
@@ -138,6 +141,7 @@ service cloud.firestore {
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['used'])
         && resource.data.active == true
         && resource.data.used < resource.data.max
+        && notExpired(resource.data)
         && request.resource.data.used == resource.data.used + 1
         && existsAfter(D('promos/' + c + '/uses/' + request.auth.uid))
         && !exists(D('promos/' + c + '/uses/' + request.auth.uid)));
