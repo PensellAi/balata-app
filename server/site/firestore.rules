@@ -19,6 +19,13 @@ service cloud.firestore {
     function full(w) { return can(w) && !lim(w); }
     // بعد ما الاشتراك يخلص: يقرا بياناته عادي، بس ما يسجّلش جديد
     function rd(w) { return admin() || member(w) || ownr(w); }
+    // الإعدادات: صورة البروفايل محدودة الحجم عشان ملف الإعدادات مايتملاش ويبوظ
+    function cfgOk(sub) {
+      return sub != 'config' || request.resource == null
+        || !('profile' in request.resource.data)
+        || !('logo' in request.resource.data.profile)
+        || (request.resource.data.profile.logo is string && request.resource.data.profile.logo.size() < 250000);
+    }
     function D(p) { return path('/databases/' + database + '/documents/' + p); }
     // مدّة الاشتراك الجديدة: من النهارده أو من آخر الاشتراك الحالي، أيهم أبعد
     function okUntil(days) {
@@ -47,6 +54,8 @@ service cloud.firestore {
         && ((signedIn() && request.resource.data.members == [em()])
           || (!signedIn() && request.resource.data.members.size() == 0))
         && request.resource.data.paidUntil == null
+        // تاريخ إنشاء الحساب من السيرفر، مش من الموبايل (عشان محدش يزوّر مدة الدعوات)
+        && request.resource.data.createdAt == request.time
         && request.resource.data.trialEnds is timestamp
         && request.resource.data.trialEnds <= request.time + duration.value(7, 'd') + duration.value(10, 'm');
       // كود تفعيل: الكود بيتعلّم عليه إنه اتستخدم في نفس العملية
@@ -79,7 +88,7 @@ service cloud.firestore {
       // كل بيانات الحساب: لأفراده بس، وطول ما التجربة أو الاشتراك شغال
       match /{sub}/{rest=**} {
         allow read: if rd(w) && !lim(w);
-        allow write: if full(w);
+        allow write: if full(w) && cfgOk(sub);
       }
       match /config/main {
         allow read: if rd(w);
@@ -98,6 +107,9 @@ service cloud.firestore {
       match /inbox/{d} {
         allow create: if request.resource.data.keys().hasOnly(['text', 'from', 'key', 'status', 'date'])
           && request.resource.data.text is string && request.resource.data.text.size() < 2000
+          && request.resource.data.get('status', '') == 'new'
+          && request.resource.data.get('from', '') is string && request.resource.data.get('from', '').size() <= 80
+          && request.resource.data.get('date', '') is string && request.resource.data.get('date', '').size() <= 40
           && exists(/databases/$(database)/documents/accounts/$(w)/secret/main)
           && request.resource.data.key == get(/databases/$(database)/documents/accounts/$(w)/secret/main).data.key
           && active(w);
