@@ -29,6 +29,7 @@ service cloud.firestore {
     }
     // كود التفعيل ليه آخر يوم (اختياري)
     function notExpired(p) { return p.get('expires', null) == null || request.time < p.expires; }
+    function paidNow(a) { return request.time < a.trialEnds || (a.get('paidUntil', null) != null && request.time < a.paidUntil); }
     function D(p) { return path('/databases/' + database + '/documents/' + p); }
     // مدّة الاشتراك الجديدة: من النهارده أو من آخر الاشتراك الحالي، أيهم أبعد
     function okUntil(days) {
@@ -85,7 +86,9 @@ service cloud.firestore {
       allow update: if admin() || (signedIn() && resource.data.owner == request.auth.uid
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['members', 'name', 'limited'])
         && !(em() in request.resource.data.get('limited', []))
-        && request.resource.data.members.size() <= 10
+        // فري: صاحب الحساب + فرد واحد. برو: + 5 أفراد. التقليل مسموح دايمًا
+        && (request.resource.data.members.size() <= resource.data.members.size()
+          || request.resource.data.members.size() <= (paidNow(resource.data) ? 6 : 2))
         && em() in request.resource.data.members);
       allow delete: if admin();
 

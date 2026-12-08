@@ -64,4 +64,11 @@ const u8=env.authenticatedContext('u8',{email:'h@x.com',email_verified:true}).fi
 const acc8=d=>({owner:'u8',ownerEmail:'h@x.com',members:['h@x.com'],name:'',trialEnds:Timestamp.fromMillis(Date.now()+d*864e5),paidUntil:null,createdAt:serverTimestamp()});
 await t('signup cannot take a 15-day trial',assertFails(setDoc(doc(u8,'accounts/u8'),acc8(15))));
 await t('signup gets a 14-day Pro trial',assertSucceeds(setDoc(doc(u8,'accounts/u8'),acc8(13.99))));
+// family: Free = owner + 1, Pro = owner + 5; removing is always allowed
+const ownerUpd=(db,id,m)=>setDoc(doc(db,'accounts/'+id),{members:m},{merge:true});
+await t('Free owner can add 1 family member',assertSucceeds(ownerUpd(u7,'u7',['g@x.com','w@x.com'])));
+await t('Free owner cannot add a 2nd family member',assertFails(ownerUpd(u7,'u7',['g@x.com','w@x.com','k@x.com'])));
+await t('Free owner can remove a member',assertSucceeds(ownerUpd(u7,'u7',['g@x.com'])));
+await t('Pro owner can add 5 family members',assertSucceeds(ownerUpd(u8,'u8',['h@x.com','1@x.com','2@x.com','3@x.com','4@x.com','5@x.com'])));
+await t('Pro owner cannot add a 6th',assertFails(ownerUpd(u8,'u8',['h@x.com','1@x.com','2@x.com','3@x.com','4@x.com','5@x.com','6@x.com'])));
 await env.cleanup();console.log(fail?`==> RULES TESTS FAILED (${fail})`:'==> RULES TESTS PASSED');process.exit(fail?1:0);
