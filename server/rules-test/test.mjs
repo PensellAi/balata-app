@@ -50,4 +50,18 @@ await env.withSecurityRulesDisabled(async c=>{await setDoc(doc(c.firestore(),'ac
 const use6=(code,days)=>{const b=writeBatch(u6);b.update(doc(u6,'promos',code),{used:1});b.set(doc(u6,'promos',code,'uses','u6'),{email:'f@x.com'});b.update(doc(u6,'accounts/u6'),{paidUntil:Timestamp.fromMillis(Date.now()+days*864e5),promo:code});return b.commit()};
 await t('a month code cannot give a year',assertFails(use6('NOEXP',300)));
 await t('code without a last day still works',assertSucceeds(use6('NOEXP',30)));
+// Balata Free: after Pro ends you can still record; SMS auto-reading stays Pro
+await env.withSecurityRulesDisabled(async c=>{const db=c.firestore();
+ await setDoc(doc(db,'accounts/u7'),{owner:'u7',ownerEmail:'g@x.com',members:['g@x.com'],name:'',trialEnds:Timestamp.fromMillis(Date.now()-864e5),paidUntil:null,createdAt:Timestamp.now()});
+ await setDoc(doc(db,'accounts/u7/secret/main'),{key:'K7'});});
+const u7=env.authenticatedContext('u7',{email:'g@x.com',email_verified:true}).firestore();
+await t('Free account can still record a transaction',assertSucceeds(setDoc(doc(u7,'accounts/u7/tx/a1'),{amt:10,type:'out'})));
+await t('Free account can change its settings',assertSucceeds(setDoc(doc(u7,'accounts/u7/config/main'),{companies:['X']})));
+await t('Free account cannot receive auto SMS (Pro)',assertFails(addDoc(collection(anon,'accounts/u7/inbox'),{text:'x',from:'VF-Cash',key:'K7',status:'new'})));
+await t('Free account still cannot give itself Pro',assertFails(setDoc(doc(u7,'accounts/u7'),{paidUntil:Timestamp.fromMillis(Date.now()+30*864e5)},{merge:true})));
+// 14-day Pro trial for new accounts
+const u8=env.authenticatedContext('u8',{email:'h@x.com',email_verified:true}).firestore();
+const acc8=d=>({owner:'u8',ownerEmail:'h@x.com',members:['h@x.com'],name:'',trialEnds:Timestamp.fromMillis(Date.now()+d*864e5),paidUntil:null,createdAt:serverTimestamp()});
+await t('signup cannot take a 15-day trial',assertFails(setDoc(doc(u8,'accounts/u8'),acc8(15))));
+await t('signup gets a 14-day Pro trial',assertSucceeds(setDoc(doc(u8,'accounts/u8'),acc8(13.99))));
 await env.cleanup();console.log(fail?`==> RULES TESTS FAILED (${fail})`:'==> RULES TESTS PASSED');process.exit(fail?1:0);

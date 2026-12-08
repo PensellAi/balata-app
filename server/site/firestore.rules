@@ -13,7 +13,8 @@ service cloud.firestore {
       let a = acct(w);
       return request.time < a.trialEnds || (a.get('paidUntil', null) != null && request.time < a.paidUntil);
     }
-    function can(w) { return admin() || ((member(w) || ownr(w)) && active(w)); }
+    // بلاطة فري: الكتابة مسموحة دايمًا لأصحاب الحساب. «active» (برو) بقت للحاجات المدفوعة بس زي رسايل SMS
+    function can(w) { return admin() || member(w) || ownr(w); }
     // فرد بصلاحيات محدودة: يسجّل ويضيف التزامات بس، من غير ما يشوف الأرصدة
     function lim(w) { return !admin() && !ownr(w) && em() in acct(w).get('limited', []); }
     function full(w) { return can(w) && !lim(w); }
@@ -59,7 +60,7 @@ service cloud.firestore {
         // تاريخ إنشاء الحساب من السيرفر، مش من الموبايل (عشان محدش يزوّر مدة الدعوات)
         && request.resource.data.createdAt == request.time
         && request.resource.data.trialEnds is timestamp
-        && request.resource.data.trialEnds <= request.time + duration.value(7, 'd') + duration.value(10, 'm');
+        && request.resource.data.trialEnds <= request.time + duration.value(14, 'd') + duration.value(10, 'm');
       // كود تفعيل: الكود بيتعلّم عليه إنه اتستخدم في نفس العملية
       allow update: if signedIn() && resource.data.owner == request.auth.uid
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['paidUntil', 'promo'])
