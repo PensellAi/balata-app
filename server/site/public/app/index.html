@@ -361,7 +361,7 @@ const PER='__per',OPEN='__open',NEW='__new';
 const DEFAULT_CFG={companies:['Pensell','Mediabuing','Freelancing','Alezz','تصوير'],personalCats:['أكل','شرب','علاج','مواصلات','إيجار','أقساط','جمعية'],locs:[{id:'cash',name:'كاش',unit:'egp'},{id:'vf_ahmed',name:'فودافون كاش أحمد',unit:'egp'},{id:'vf_esraa',name:'فودافون كاش إسراء',unit:'egp'},{id:'ip_qnb',name:'إنستاباي البنك القطري',unit:'egp'},{id:'ip_cib',name:'إنستاباي CIB',unit:'egp'},{id:'gold',name:'سبايك دهب',unit:'g'}],allowed:['__OWNER_EMAIL__'],admins:['__OWNER_EMAIL__'],goldPrice:0,p2vf:'vf_esraa'};
 let A=null,cfg=null,txs=[],base=undefined,old={},txUnsub=null,txFrom=null,rolled=false,txReady=false,debts=[],months={},learn={},inbox=[],secret=null,myId=null,canEdit=false,ok=false,started=false,syncing=false,synced=false,lastSync='';
 let txSeen=false,debtsReady=false,billsReady=false;
-const APPV='45';
+const APPV='46';
 /* self-update: if the server has a newer build than this screen, drop every cache and reload once (Android WebView keeps old copies) */
 async function verCheck(){try{const r=await fetch('/version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();if(!j.v||String(j.v)===APPV)return;
  const k='balata_upd_'+j.v;if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,'1');
@@ -669,7 +669,9 @@ const UNIT_OPTS=()=>[['egp','جنيه مصري'],...Object.keys(CCY).filter(c=>c
 const unitDesc=l=>l.unit==='g'?'دهب عيار '+kOf(l):l.unit==='cur'?ccyName(ccyOf(l)):'بالجنيه';
 let STAB='money';
 const STABS=[['money','💰 الفلوس'],['account','👤 حسابي'],['balata','🟩 بلاطة والتنبيهات'],['sms','📩 الرسايل'],['data','💾 البيانات']];
-function setTabs(){return `<div class="stabs" role="tablist">${STABS.map(([k,l])=>`<button role="tab" aria-selected="${STAB===k}" class="${STAB===k?'on':''}" data-stab="${k}">${l}</button>`).join('')}</div>`}
+/* SMS reading is paused for customers (only the owner account has it) until the store apps are out */
+const smsTab=()=>A.kind!=='firebase'||!!A.smsAllowed;
+function setTabs(){if(STAB==='sms'&&!smsTab())STAB='money';return `<div class="stabs" role="tablist">${STABS.filter(([k])=>k!=='sms'||smsTab()).map(([k,l])=>`<button role="tab" aria-selected="${STAB===k}" class="${STAB===k?'on':''}" data-stab="${k}">${l}</button>`).join('')}</div>`}
 document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('[data-stab]');if(!t)return;STAB=t.dataset.stab;render();window.scrollTo({top:0})});
 function vSettings(){const dis=canEdit?'':'disabled';const LG=langHTML();const fb=A.kind==='firebase';const s=A.sub?A.sub():null;
  const T={
