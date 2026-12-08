@@ -71,4 +71,13 @@ await t('Free owner cannot add a 2nd family member',assertFails(ownerUpd(u7,'u7'
 await t('Free owner can remove a member',assertSucceeds(ownerUpd(u7,'u7',['g@x.com'])));
 await t('Pro owner can add 5 family members',assertSucceeds(ownerUpd(u8,'u8',['h@x.com','1@x.com','2@x.com','3@x.com','4@x.com','5@x.com'])));
 await t('Pro owner cannot add a 6th',assertFails(ownerUpd(u8,'u8',['h@x.com','1@x.com','2@x.com','3@x.com','4@x.com','5@x.com','6@x.com'])));
+// 3 friends signed up -> a free Pro month that starts after the trial ends
+await env.withSecurityRulesDisabled(async c=>{const db=c.firestore();
+ await setDoc(doc(db,'accounts/u9'),{owner:'u9',ownerEmail:'i@x.com',members:['i@x.com'],name:'',trialEnds:Timestamp.fromMillis(Date.now()+14*864e5),paidUntil:null,createdAt:Timestamp.now()});
+ for(const r of ['r1','r2','r3','r4'])await setDoc(doc(db,'refs/'+r),{ref:'u9',email:r+'@x.com',claimed:false,at:Timestamp.now()});});
+const u9=env.authenticatedContext('u9',{email:'i@x.com',email_verified:true}).firestore();
+const claim=(ids,days)=>{const b=writeBatch(u9);for(const r of ids)b.update(doc(u9,'refs/'+r),{claimed:true});b.update(doc(u9,'accounts/u9'),{paidUntil:Timestamp.fromMillis(Date.now()+days*864e5),refBatch:ids});return b.commit()};
+await t('2 friends are not enough',assertFails(claim(['r1','r2','r1'],44)));
+await t('3 friends give a month after the trial',assertSucceeds(claim(['r1','r2','r3'],44)));
+await t('the same friends cannot be used twice',assertFails(claim(['r1','r2','r3'],75)));
 await env.cleanup();console.log(fail?`==> RULES TESTS FAILED (${fail})`:'==> RULES TESTS PASSED');process.exit(fail?1:0);

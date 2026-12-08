@@ -36,7 +36,9 @@ service cloud.firestore {
       let n = request.resource.data.paidUntil;
       let old = resource.data.get('paidUntil', null);
       return n is timestamp && (n <= request.time + duration.value(days + 1, 'd')
-        || (old != null && n <= old + duration.value(days + 1, 'd')));
+        || (old != null && n <= old + duration.value(days + 1, 'd'))
+        // الشهر الهدية بيبدأ بعد ما تجربة برو تخلص، مش بيضيع جواها
+        || (resource.data.get('trialEnds', null) != null && n <= resource.data.trialEnds + duration.value(days + 1, 'd')));
     }
     function refFresh(w, id) { return get(D('refs/' + id)).data.ref == w && get(D('refs/' + id)).data.claimed == false && getAfter(D('refs/' + id)).data.claimed == true; }
     function okPromo(t) { return (t == 'm' && okUntil(31)) || (t == 'y' && okUntil(366)) || (t == 'l' && okUntil(36500)); }
