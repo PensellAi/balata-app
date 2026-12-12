@@ -23,6 +23,15 @@
 body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 "Readex Pro",system-ui,sans-serif;overflow-x:clip}
 a{color:inherit}
 .wrap{max-width:1140px;margin:0 auto;padding:0 max(5vw,18px)}
+header.wrap{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.hside{display:flex;align-items:center;gap:14px}
+.hsoc{display:flex;gap:8px}
+.hsoc a{width:34px;height:34px;border-radius:50%;background:var(--em);display:flex;align-items:center;justify-content:center;transition:transform .15s,background .15s}
+.hsoc a:hover,.hsoc a:focus-visible{background:var(--emd);transform:translateY(-2px)}
+.hsoc svg{width:17px;height:17px;fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.byp{display:flex;align-items:center;gap:6px;color:var(--mut);font-size:13px;text-decoration:none}
+.byp img{height:18px;width:auto;display:block}
+@media(max-width:560px){.hsoc a{width:30px;height:30px}.hsoc svg{width:15px;height:15px}.hside{gap:10px}.byp img{height:15px}}
 header{padding:max(16px,env(safe-area-inset-top)) 0 0}
 .brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:20px}
 .brand img{width:36px;height:36px;border-radius:9px}.brand small{font-weight:500;color:var(--mut);font-size:15px}
@@ -159,7 +168,12 @@ footer{padding:30px 0 calc(30px + env(safe-area-inset-bottom));color:var(--mut);
 </script>
 </div>
 
-<header class="wrap"><div class="brand"><img src="/icon-192.png" alt="">بلاطة <small>احسبها ببساطة</small></div></header>
+<header class="wrap"><div class="brand"><img src="/icon-192.png" alt="">بلاطة <small>احسبها ببساطة</small></div><div class="hside"><nav class="hsoc" aria-label="تابع بلاطة">
+<a href="https://www.facebook.com/1532724349923363" target="_blank" rel="noopener" aria-label="فيسبوك"><svg viewBox="0 0 24 24"><path d="M15 3h-2.5A3.5 3.5 0 0 0 9 6.5V10H6.5v3.5H9V21h3.5v-7.5H15l.5-3.5h-3V7a1 1 0 0 1 1-1H15z" fill="#fff" stroke="none"/></svg></a>
+<a href="https://www.instagram.com/balataapp" target="_blank" rel="noopener" aria-label="إنستجرام"><svg viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="17" height="17" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.2" cy="6.8" r="1" fill="#fff" stroke="none"/></svg></a>
+<a href="https://www.tiktok.com/@balataapp" target="_blank" rel="noopener" aria-label="تيك توك"><svg viewBox="0 0 24 24"><path d="M13 3v12.2a3.3 3.3 0 1 1-3.3-3.3"/><path d="M13 3c.4 2.6 2.2 4.3 5 4.5"/></svg></a>
+<a href="https://www.youtube.com/channel/UCTjHNhV3l6OJ8uqnPHsZcwQ" target="_blank" rel="noopener" aria-label="يوتيوب"><svg viewBox="0 0 24 24"><rect x="2.5" y="5.5" width="19" height="13" rx="4"/><path d="M10.2 9.2v5.6l4.8-2.8z" fill="#fff" stroke="none"/></svg></a>
+</nav><span class="byp" dir="ltr">by <img src="/pensell.png" alt="pensell"></span></div></header>
 <div class="hero">
  <div class="wrap">
   <div>
