@@ -37,7 +37,14 @@ h1{font-size:clamp(36px,6vw,58px);line-height:1.08;margin:0 0 16px;text-wrap:bal
 .store span{display:grid;line-height:1.2}.store small{font-size:11.5px;opacity:.8}.store b{font-size:17px}
 .store.web{background:#fff;color:#0a7a4f}
 .price .stores{margin-top:0}
-.vid{max-width:380px;margin:0 auto;aspect-ratio:9/16;border-radius:26px;overflow:hidden;background:#000;box-shadow:0 20px 60px rgba(0,0,0,.25)}.vid iframe{width:100%;height:100%;border:0}
+.vid{max-width:820px;margin:0 auto;aspect-ratio:16/9;border-radius:22px;overflow:hidden;background:#000;box-shadow:0 20px 60px rgba(0,0,0,.25);position:relative}.vid.tall{max-width:380px;aspect-ratio:9/16;border-radius:26px}.vid iframe{width:100%;height:100%;border:0;display:block}
+.vplay{position:absolute;inset:0;width:100%;height:100%;border:0;padding:0;cursor:pointer;background:#000 center/cover no-repeat}.vplay::before{content:'';position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,0) 40%,rgba(0,0,0,.55))}
+.vplay i{position:absolute;inset:0;margin:auto;width:84px;height:84px;border-radius:50%;background:var(--em);box-shadow:0 10px 30px rgba(0,0,0,.35);display:grid;place-items:center;transition:transform .15s}.vplay:hover i{transform:scale(1.07)}.vplay i::after{content:'';border-style:solid;border-width:16px 0 16px 26px;border-color:transparent transparent transparent #fff;margin-inline-start:6px}
+.vplay span{position:absolute;bottom:16px;inset-inline:0;color:#fff;font-weight:800;font-size:17px}
+.ai{display:grid;grid-template-columns:1.1fr .9fr;gap:28px;align-items:center}.chat{background:var(--card);border-radius:24px;padding:18px;display:grid;gap:10px}.bub{max-width:85%;padding:11px 15px;border-radius:18px;font-size:15px;line-height:1.6}.bub.me{background:var(--em);color:#fff;justify-self:start;border-end-start-radius:6px}.bub.bt{background:#fff;border:1px solid var(--ln);justify-self:end;border-end-end-radius:6px}.bub small{display:block;opacity:.7;font-size:12px;margin-bottom:2px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}.chips span{background:var(--card);border:1px solid var(--ln);border-radius:99px;padding:7px 13px;font-size:14px;font-weight:700}
+.plans{display:grid;grid-template-columns:1fr 1fr;gap:16px;max-width:860px;margin:0 auto}.plan{border:1px solid var(--ln);border-radius:22px;padding:22px;background:#fff}.plan.pro{border:2px solid var(--em);background:linear-gradient(180deg,#effaf5,#fff)}.plan h3{margin:0 0 4px;font-size:22px}.plan .tg{display:inline-block;background:var(--em);color:#fff;border-radius:99px;padding:3px 11px;font-size:13px;font-weight:800;margin-bottom:10px}.plan ul{margin:12px 0 0;padding:0;list-style:none;display:grid;gap:8px}.plan li{padding-inline-start:26px;position:relative;font-size:15px}.plan li::before{content:'✓';position:absolute;inset-inline-start:0;color:var(--emd);font-weight:900}.plan p{color:var(--mut);margin:0}
+@media(max-width:860px){.ai,.plans{grid-template-columns:1fr}}
 .rvs{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px}
 .rv{background:#fff;border:1px solid var(--ln,#e4e7e5);border-radius:18px;padding:16px}.rv .st{color:#f5b301;font-size:18px;letter-spacing:2px;direction:ltr;text-align:end}.rv p{margin:8px 0;white-space:pre-wrap}.rv b{font-size:14px;opacity:.75}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:54px;padding:0 24px;border-radius:14px;border:0;font:inherit;font-weight:700;font-size:17px;cursor:pointer;text-decoration:none}
@@ -173,6 +180,12 @@ footer{padding:30px 0 calc(30px + env(safe-area-inset-bottom));color:var(--mut);
  </div>
 </div>
 
+<section id="video" hidden><div class="wrap">
+ <h2>شوف بلاطة وهي شغالة</h2>
+ <p class="sub">في دقيقتين: إزاي تسجّل فلوسك، وتعرف أرباحك، وتكلم بلاطة بصوتك.</p>
+ <div class="vid" id="vbox"><button class="vplay" id="vplay" aria-label="شغّل الفيديو"><i></i><span>▶ شغّل الفيديو</span></button></div>
+</div></section>
+
 <section><div class="wrap">
  <h2>كل فلوسك قدامك في ثانية</h2>
  <p class="sub">مهما كانت فلوسك متوزعة على محافظ وبنوك وكاش، بلاطة بيجمعها ويقولك الحقيقة برقم واحد.</p>
@@ -194,21 +207,58 @@ footer{padding:30px 0 calc(30px + env(safe-area-inset-bottom));color:var(--mut);
  </div>
 </div></section>
 
+<section><div class="wrap ai">
+ <div>
+  <h2 style="text-align:start">كلّم بلاطة… وهي تسجّل وتحسب</h2>
+  <p class="sub" style="text-align:start;margin-inline:0">مساعدتك الذكية بتفهم مصري. قولها بصوتك أو اكتبلها، وهي تسجّل العملية، وتعدّل وتمسح، وتقولك أرقامك، وتعملك فاتورة لعميلك. كل ده من غير ما تدوّر في أي صفحة.</p>
+  <div class="chips"><span>🎙️ بالصوت أو بالكتابة</span><span>✏️ تعدّل وتمسح</span><span>🧾 تعمل فواتير</span><span>📊 تجاوبك على أرقامك</span><span>↩️ تراجع في أي وقت</span></div>
+ </div>
+ <div class="chat" aria-hidden="true">
+  <div class="bub me"><small>إنت</small>صرفت ٢٥٠ أكل من فودافون كاش</div>
+  <div class="bub bt"><small>بلاطة</small>تمام ✓ سجّلت ٢٥٠ ج على «أكل» من فودافون كاش</div>
+  <div class="bub me"><small>إنت</small>كسبت كام الشهر ده؟</div>
+  <div class="bub bt"><small>بلاطة</small>أرباح شغلك ٦١,٤٠٠ ج، ومصاريفك ١٣,١٥٠ ج… الصافي ٤٨,٢٥٠ ج 👏</div>
+ </div>
+</div></section>
+
+<section class="steps"><div class="wrap">
+ <h2>حاجات تريّح دماغك</h2>
+ <p class="sub">بلاطة مش بس بيحسب. بيفكّرك، وبيقفل حساباتك على مزاجك، وبيخلّي شغلك مع عملاك أسهل.</p>
+ <div class="feats">
+  <div class="feat"><div class="ic"><svg viewBox="0 0 24 24"><path d="M6 3h9l3 3v15H6z"/><path d="M9 9h6M9 13h6M9 17h4"/></svg></div><h3>🧾 فواتير لعملاك</h3><p>فاتورة PDF باسمك ولوجوك، أو رسالة واتساب جاهزة، وفيها كود InstaPay عشان يدفعلك على طول.</p></div>
+  <div class="feat"><div class="ic"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg></div><h3>📅 شهرك على مزاجك</h3><p>بتقفل يوم ٢٥ ولا ٣٠ ولا ٥؟ إنت اللي بتقفل شهرك، والأرباح تتصفّر وتبدأ من جديد. ولو نسيت، بلاطة بيفكّرك.</p></div>
+  <div class="feat pk"><div class="ic"><svg viewBox="0 0 24 24"><path d="M12 3v18M5 8h11a3 3 0 0 1 0 6H8a3 3 0 0 0 0 6h11"/></svg></div><h3>💼 المرتب والالتزامات</h3><p>المرتب والإيجار والأقساط والفواتير الثابتة. بلاطة بيفكّرك بميعادها، وبيحسب المستحق ليك أو عليك.</p></div>
+  <div class="feat"><div class="ic"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></div><h3>🕌 زكاة مالك</h3><p>بيحسب النصاب بسعر الدهب، ويعدّ الحول، ويقولك عليك زكاة كام وإمتى.</p></div>
+  <div class="feat"><div class="ic"><svg viewBox="0 0 24 24"><path d="M12 21s-7-4.5-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 11c0 5.5-7 10-7 10z"/></svg></div><h3>👨‍👩‍👧 العيلة على نفس الحساب</h3><p>مراتك أو أخوك يسجّلوا بجيميلهم على نفس الحساب، وكله يبان عندك.</p></div>
+  <div class="feat"><div class="ic"><svg viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></div><h3>👁 خبّي أرقامك</h3><p>دوسة واحدة والأرقام تستخبّى، لو حد جنبك وإنت فاتح التطبيق.</p></div>
+  <div class="feat"><div class="ic"><svg viewBox="0 0 24 24"><path d="M5 12.5a10 10 0 0 1 14 0M8.5 16a5 5 0 0 1 7 0M2 9a14 14 0 0 1 20 0"/><path d="M3 3l18 18"/></svg></div><h3>📴 من غير نت</h3><p>سجّل عادي وإنت أوفلاين، وأول ما النت يرجع كله يترفع لوحده.</p></div>
+  <div class="feat"><div class="ic"><svg viewBox="0 0 24 24"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10 21h4"/></svg></div><h3>🔔 تذكير كل يوم</h3><p>في الميعاد اللي تختاره، بلاطة يفكّرك تسجّل مصاريف النهارده.</p></div>
+  <div class="feat"><div class="ic"><svg viewBox="0 0 24 24"><path d="M12 2l3 7h7l-5.5 4.5L18 21l-6-4-6 4 1.5-7.5L2 9h7z"/></svg></div><h3>🎯 أهداف التحويش</h3><p>حدد هدفك (عربية، جواز، عمرة…) وشوف وصلت لفين وفاضلك قد إيه.</p></div>
+ </div>
+</div></section>
+
+<section><div class="wrap">
+ <h2>بلاطة فري وبلاطة برو</h2>
+ <p class="sub">أول ١٤ يوم برو كامل ببلاش. وبعدها بلاطة فري معاك على طول، ولو حبيت تكمّل برو اشترك من جوه التطبيق.</p>
+ <div class="plans">
+  <div class="plan"><h3>بلاطة فري</h3><p>مجانًا على طول</p><ul>
+   <li>كل فلوسك وأرصدتك في شاشة واحدة</li><li>أرباح كل شغلانة ومصاريفك</li><li>ليك وعليك والكريدت</li><li>الالتزامات والدخل الثابت</li><li>لحد ٤ أماكن لفلوسك</li><li>إنت + فرد واحد من العيلة</li><li>أسعار الدهب والعملات والآلة الحاسبة</li></ul></div>
+  <div class="plan pro"><span class="tg">١٤ يوم ببلاش</span><h3>بلاطة برو</h3><p>كل حاجة في فري، وزيادة:</p><ul>
+   <li>بلاطة المساعدة الذكية بالصوت والكتابة</li><li>فواتير لعملاك PDF وواتساب</li><li>حساب زكاة المال</li><li>أماكن من غير حد</li><li>إنت + ٥ من العيلة</li><li>المقارنات وأهداف التحويش</li><li>أدوات عدّ الكاش وتحويل العملات</li></ul></div>
+ </div>
+ <p class="sub" style="margin-top:16px">وكل ٣ أصحاب يشتركوا من لينكك = شهر برو هدية 🎁</p>
+</div></section>
+
 <section class="steps"><div class="wrap">
  <h2>تبدأ في دقيقة</h2>
  <p class="sub">من غير فيزا ولا تعقيد.</p>
  <div class="st">
   <div><h3>ادخل بجيميلك</h3><p>دوسة واحدة بجوجل، أو بإيميل وباسورد، وبياناتك ليك إنت بس.</p></div>
   <div><h3>سجّل رصيدك</h3><p>اكتب اللي معاك دلوقتي في كل مكان، وبعدها سجّل اللي بيدخل واللي بيطلع.</p></div>
-  <div><h3>شوف تقريرك</h3><p>آخر كل شهر: أرباح كل شغلانة، ومصاريفك، والصافي.</p></div>
+  <div><h3>شوف تقريرك</h3><p>لما تقفل شهرك: أرباح كل شغلانة، ومصاريفك، والصافي.</p></div>
  </div>
 </div></section>
 
-<section id="video" hidden><div class="wrap">
- <h2>إزاي تستخدم بلاطة؟</h2>
- <p class="sub">شرح التطبيق خطوة بخطوة، من أول التحميل لحد آخر حاجة.</p>
- <div class="vid"><iframe id="vidf" title="شرح بلاطة" allow="accelerometer; encrypted-media; gyroscope; picture-in-picture; fullscreen" allowfullscreen loading="lazy"></iframe></div>
-</div></section>
 
 <section id="reviews" hidden><div class="wrap">
  <h2>الناس بتقول إيه عن بلاطة</h2>
@@ -273,7 +323,10 @@ async function go(kind){
  if(kind==='ios')return show(ios?'ios':'pick-ios');
  if(kind==='pc'){if(ios||android)return show('pick-pc');if(deferred){deferred.prompt();try{await deferred.userChoice}catch(e){}deferred=null;return}return show('other')}}
 document.querySelectorAll('[data-go]').forEach(b=>b.addEventListener('click',()=>go(b.dataset.go)));
-(async()=>{const C=window.FIREBASE_CONFIG||{};try{const r=await fetch(`https://firestore.googleapis.com/v1/projects/${encodeURIComponent(C.projectId)}/databases/(default)/documents/public/settings?key=${encodeURIComponent(C.apiKey)}`);if(!r.ok)return;const j=await r.json();const u=j.fields?.videoUrl?.stringValue||'';const m=u.match(/(?:youtu\.be\/|v=|shorts\/|embed\/)([\w-]{11})/);if(m){$('#vidf').src='https://www.youtube-nocookie.com/embed/'+m[1]+'?rel=0&playsinline=1';$('#video').hidden=false}}catch(e){}})();
+(async()=>{const C=window.FIREBASE_CONFIG||{};try{const r=await fetch(`https://firestore.googleapis.com/v1/projects/${encodeURIComponent(C.projectId)}/databases/(default)/documents/public/settings?key=${encodeURIComponent(C.apiKey)}`);if(!r.ok)return;const j=await r.json();const u=j.fields?.videoUrl?.stringValue||'';const m=u.match(/(?:youtu\.be\/|v=|shorts\/|embed\/|live\/)([\w-]{11})/);if(m){const id=m[1],box=$('#vbox'),b=$('#vplay');if(/shorts\//.test(u))box.classList.add('tall');
+ b.style.backgroundImage=`url(https://i.ytimg.com/vi/${id}/hqdefault.jpg)`;
+ b.onclick=()=>{box.innerHTML=`<iframe src="https://www.youtube-nocookie.com/embed/${id}?autoplay=1&rel=0&playsinline=1&modestbranding=1" title="فيديو بلاطة" allow="autoplay; accelerometer; encrypted-media; gyroscope; picture-in-picture; fullscreen" allowfullscreen></iframe>`};
+ $('#video').hidden=false}}catch(e){}})();
 (async()=>{const C=window.FIREBASE_CONFIG||{};try{const r=await fetch(`https://firestore.googleapis.com/v1/projects/${encodeURIComponent(C.projectId)}/databases/(default)/documents/public/reviews?key=${encodeURIComponent(C.apiKey)}`);if(!r.ok)return;const j=await r.json();
  const L=(j.fields?.items?.arrayValue?.values||[]).map(v=>v.mapValue?.fields||{}).map(f=>({name:f.name?.stringValue||'عميل بلاطة',stars:+(f.stars?.integerValue??f.stars?.doubleValue??5),msg:f.msg?.stringValue||''})).filter(x=>x.msg);
  if(!L.length)return;$('#rvs').innerHTML=L.map(x=>`<div class="rv"><div class="st">${'★'.repeat(Math.max(0,Math.min(5,x.stars)))}${'☆'.repeat(5-Math.max(0,Math.min(5,x.stars)))}</div><p>${esc(x.msg)}</p><b>${esc(x.name)}</b></div>`).join('');
