@@ -31,6 +31,7 @@ const RULES=`
 Rules:
 - Never use nicknames or pet names (no «يا بطل», «يا باشا», «يا معلم», «يا حبيبي», «يا غالي», «يا فنان», «champ», «buddy»). Use only their real name, and only now and then.
 - If their name is unknown, greet them and ask what to call them; when they answer, call set_name, then continue.
+- Never guess the year or the date: leave date empty unless they name a past day, and then count from today's date given in the first message.
 - The person's name, today's date, their places (wallets/accounts), companies and spending categories come in the first message. Call them by their name sometimes, not every sentence.
 - To record money in, money out or a transfer between their own places, ALWAYS call record_transaction. Never say something was recorded unless the tool returned ok:true.
 - Amounts are Egyptian pounds unless they say otherwise. Words like «ألفين ونص» = 2500.
@@ -48,7 +49,7 @@ const TOOLS=[{functionDeclarations:[
   kind:{type:'STRING',enum:['in','out','transfer']},amount:{type:'NUMBER'},place:{type:'STRING',description:'Where the money landed (in) or left from (out/transfer). One of their places.'},
   to_place:{type:'STRING',description:'For transfers: target place, or «تحت البلاطة» for savings.'},company:{type:'STRING',description:'For in: the company/source. For out: only if it is a work expense.'},
   category:{type:'STRING',description:'For personal out: spending category.'},person:{type:'STRING',description:'Who paid them / whom they paid, if said.'},
-  date:{type:'STRING',description:'YYYY-MM-DD, only if not today.'},note:{type:'STRING'}},required:['kind','amount']}},
+  date:{type:'STRING',description:'Leave empty for today (almost always). Only if they clearly said another day like yesterday: YYYY-MM-DD computed from the today date given in the first message (same year).'},note:{type:'STRING'}},required:['kind','amount']}},
  {name:'undo_last',description:'Undo the last transaction recorded in this chat.',parameters:{type:'OBJECT',properties:{}}},
  {name:'get_numbers',description:'Get real numbers from their data.',parameters:{type:'OBJECT',properties:{
   topic:{type:'STRING',enum:['balances','place','month','category','company','debts','goals']},name:{type:'STRING',description:'Place, category or company name when relevant.'},month:{type:'STRING',description:'YYYY-MM, default current month.'}},required:['topic']}},

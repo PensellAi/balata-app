@@ -363,7 +363,7 @@ const PER='__per',OPEN='__open',NEW='__new';
 const DEFAULT_CFG={companies:['Pensell','Mediabuing','Freelancing','Alezz','تصوير'],personalCats:['أكل','شرب','علاج','مواصلات','إيجار','أقساط','جمعية'],locs:[{id:'cash',name:'كاش',unit:'egp'},{id:'vf_ahmed',name:'فودافون كاش أحمد',unit:'egp'},{id:'vf_esraa',name:'فودافون كاش إسراء',unit:'egp'},{id:'ip_qnb',name:'إنستاباي البنك القطري',unit:'egp'},{id:'ip_cib',name:'إنستاباي CIB',unit:'egp'},{id:'gold',name:'سبايك دهب',unit:'g'}],allowed:['__OWNER_EMAIL__'],admins:['__OWNER_EMAIL__'],goldPrice:0,p2vf:'vf_esraa'};
 let A=null,cfg=null,txs=[],base=undefined,old={},txUnsub=null,txFrom=null,rolled=false,txReady=false,debts=[],months={},PCY={},pcyLoaded=false,RSEL='cur',learn={},inbox=[],secret=null,myId=null,canEdit=false,ok=false,started=false,syncing=false,synced=false,lastSync='';
 let txSeen=false,debtsReady=false,billsReady=false;
-const APPV='48';
+const APPV='49';
 /* self-update: if the server has a newer build than this screen, drop every cache and reload once (Android WebView keeps old copies) */
 async function verCheck(){try{const r=await fetch('/version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();if(!j.v||String(j.v)===APPV)return;
  const k='balata_upd_'+j.v;if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,'1');
@@ -372,7 +372,7 @@ async function verCheck(){try{const r=await fetch('/version.json?t='+Date.now(),
 setTimeout(verCheck,1500);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')verCheck()});
 const LIM=()=>!!(A&&A.limited);
 const RO=()=>!!(A&&A.expired);
-const WR=new Set(['calcuse','ccadj','zkpay','zksave','zkset','zktoday','zkreset','zkseen','adde','addex','addi','addl','addm','adj','closedebt','closem','closep','reopenp','deladj','delbill','deldebt','editdebt','genkey','import','new','newbill','newinc','newdebt','parse','paste','pay','paybill','paydebt','reopenm','save','saveadj','savebill','savedebt','savegp','skip','skipjunk','sync','xfer','del']);
+const WR=new Set(['calcuse','ccadj','zkpay','zksave','zkset','zktoday','zkreset','zkseen','adde','addex','addi','addl','addm','adj','closedebt','closem','closep','reopenp','fixdate','deladj','delbill','deldebt','editdebt','genkey','import','new','newbill','newinc','newdebt','parse','paste','pay','paybill','paydebt','reopenm','save','saveadj','savebill','savedebt','savegp','skip','skipjunk','sync','xfer','del']);
 const dataReady=()=>base!==undefined&&txSeen&&debtsReady&&billsReady;
 let view='home',month=today().slice(0,7),fC='all',q='';
 let payMode=false,payImg=null,lockArm=null,F=null,P=null,D=null,DL=null,sheetMode=null,undoFn=null,tt=null;
@@ -619,7 +619,7 @@ function worth(){const{b,cr}=bal(),c=safeTot(b,'cur'),dt=debtTot();const ht=hold
 function incAlertsHTML(){const al=incAlerts(),t=today();if(!al.length)return '';
  return al.map(x=>`<div class="balert inc"><div><b>💰 ${x.date<t?'فات ميعاد':'النهارده'} قبض ${esc(x.b.name)}</b><span>${fmt(x.amt)} ج${x.n>1?' ('+x.n+' × '+fmt(+x.b.amt||0)+')':''}${x.date<t?' من '+esc(dLabel(x.date)):''}</span></div>
  <div class="row"><button class="btn em" data-inc="${esc(x.b.id)}" data-k="${esc(x.key)}">أضفه</button><button class="btn" data-bsnz="${esc(x.b.id)}" data-k="${esc(x.key)}">فكّرني بكرة</button><button class="btn" data-bdis="${esc(x.b.id)}" data-k="${esc(x.key)}">تجاهل</button></div></div>`).join('')}
-function billAlertsHTML(){const al=billAlerts(),t=today();const ih=LIM()?'':perAlertHTML()+zkAlertHTML()+incAlertsHTML();if(!al.length)return ih;
+function billAlertsHTML(){const al=billAlerts(),t=today();const ih=LIM()?'':misAlertHTML()+perAlertHTML()+zkAlertHTML()+incAlertsHTML();if(!al.length)return ih;
  return ih+al.map(x=>`<div class="balert"><div><b>📌 ${x.date<t?'متأخر':'النهارده معاد'}: ${esc(x.b.name)}</b><span>عليك ${fmt(x.amt)} ج${x.n>1?' ('+x.n+' × '+fmt(+x.b.amt||0)+')':''}${x.date<t?' من '+esc(dLabel(x.date)):''}</span></div>
  <div class="row"><button class="btn pri" data-bill="${esc(x.b.id)}" data-k="${esc(x.key)}">سدّد</button><button class="btn" data-bsnz="${esc(x.b.id)}" data-k="${esc(x.key)}">فكّرني بكرة</button><button class="btn" data-bdis="${esc(x.b.id)}" data-k="${esc(x.key)}">تجاهل</button></div></div>`).join('')}
 const minDate=()=>{const d=new Date();d.setDate(1);d.setMonth(d.getMonth()-1);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-01'};
@@ -655,6 +655,18 @@ const perDays=p=>Math.round((new Date(today()+'T12:00:00')-new Date(p.from+'T12:
 const perLabel=(p,cur)=>cur?'الشهر الحالي · من '+dLabel(p.from):'من '+dLabel(p.from)+' لحد '+dLabel(p.to);
 function repSel(){if(RSEL==='cal'){const L=monthTxs(month);return{cal:1,m:month,label:'شهر '+mLabel(month),L}}
  const H=PCY.hist||[];const i=RSEL[0]==='h'?+RSEL.slice(1):-1;const old=i>=0&&H[i];const p=old||curPer();return{p,cur:!old,idx:old?i:-1,last:old&&i===H.length-1,label:perLabel(p,!old),L:perTxs(p),m:(p.to||today()).slice(0,7)}}
+/* transactions saved recently with a far-off date (the voice assistant once used the wrong year): they hid in an old month while still counting in the balance */
+let MISD=null;const ymdOf=ms=>{const d=new Date(ms);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const misIgn=()=>{try{return JSON.parse(localStorage.getItem('balata_misd')||'[]')}catch(e){return[]}};
+async function findMisdated(){if(MISD!==null||LIM()||!A.query)return;MISD=[];try{const l=await A.query('tx',[['at','>=',Date.now()-75*864e5]]);const ig=misIgn();
+ MISD=(l||[]).filter(t=>t&&t.id&&+t.at&&t.type!=='adj'&&!ig.includes(t.id)&&String(t.date)<addDays(ymdOf(+t.at),-62)).sort((x,y)=>y.at-x.at);if(MISD.length)render()}catch(e){}}
+function misAlertHTML(){if(!MISD||!MISD.length||LIM())return '';
+ return `<div class="balert"><div><b>📅 فيه ${MISD.length===1?'عملية':MISD.length+' عمليات'} اتسجّلت بتاريخ قديم بالغلط</b><span>اتسجّلت قريب بس اتحطّت في شهر قديم، فمش باينة في عملياتك وبتحسب في رصيدك. صلّحها وهتتنقل ليوم ما سجّلتها.</span>
+ ${MISD.slice(0,6).map(t=>`<div class="row" style="justify-content:space-between;align-items:center;margin-top:8px"><span>${fmt(+t.amt||0)} ج · ${esc(t.type==='in'?(t.co||'دخل'):t.type==='move'?'تحويل':(t.cat||t.co||'مصروف'))}${t.note?' · '+esc(String(t.note).slice(0,30)):''} · <s>${esc(dLabel(String(t.date)))}</s> ← ${esc(dLabel(ymdOf(+t.at)))}</span><span class="row"><button class="btn pri" data-a="fixdate" data-id="${esc(t.id)}">صلّحها</button><button class="btn" data-a="igndate" data-id="${esc(t.id)}">سيبها</button></span></div>`).join('')}</div>
+ ${MISD.length>1?`<div class="row"><button class="btn pri" data-a="fixdate" data-id="*">صلّح الكل</button></div>`:''}</div>`}
+async function fixMisdated(id){const L=id==='*'?[...MISD]:MISD.filter(t=>t.id===id);let n=0;
+ for(const t of L){const nd=ymdOf(+t.at);try{await A.update('tx/'+t.id,{date:nd});await adjustBase(t,{...t,date:nd});MISD=MISD.filter(x=>x.id!==t.id);n++}catch(e){}}
+ render();toast(n?(n===1?'اتصلّحت ✓':'اتصلّح '+n+' ✓'):'ما اتصلّحش، جرّب تاني')}
 function perAlertHTML(){if(LIM()||!pcyLoaded)return '';const p=curPer(),n=perDays(p);if(n<30)return '';let s='';try{s=localStorage.getItem('balata_psnz')||''}catch(e){}if(s===today())return '';
  return `<div class="balert"><div><b>📅 عدّى ${n} يوم على شهرك</b><span>من ${esc(dLabel(p.from))}. اقفل الشهر وصفّر الأرباح عشان تتحسب أرباحك صح وتبدأ من جديد.</span></div><div class="row"><button class="btn pri" data-a="gocl">اقفل الشهر</button><button class="btn" data-a="psnz">فكّرني بكرة</button></div></div>`}
 function vReport(){const R=repSel();const pick=repPick(R);if(!R.L)return pick+'<p class="empty">بيجيب الشهر ده…</p>';const st=stats(null,R.L),dt=debtTot();
@@ -1029,7 +1041,7 @@ const DIRTY=new Map();
 document.addEventListener('input',e=>{const t=e.target;if(t&&t.id&&$('#main')&&$('#main').contains(t)&&t.type!=='checkbox'&&t.type!=='file')DIRTY.set(t.id,t.value)},true);
 document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('[data-a],[data-v],[data-tool]'))setTimeout(()=>DIRTY.clear(),0)},true);
 function kbCheck(){if(!isTyping(document.activeElement))document.body.classList.remove('kb')}
-function render(){if(!ok||!cfg)return;if(pcyLoaded&&!PCY.from&&!LIM()&&dataReady()&&!render.pm){render.pm=1;PCY={from:today().slice(0,7)+'-01',fromAt:0,hist:[]};saveMonths({}).catch(()=>{render.pm=0})}hero();proEndedOnce();autoClaim();try{PRO()&&A.aiWarm&&!RO()&&A.aiWarm()}catch(e){}document.body.classList.toggle('vtools',view==='tools'||view==='prices');setTimeout(kbCheck,0);setTimeout(zkTick,0);
+function render(){if(!ok||!cfg)return;if(MISD===null&&dataReady()&&!RO())setTimeout(findMisdated,1500);if(pcyLoaded&&!PCY.from&&!LIM()&&dataReady()&&!render.pm){render.pm=1;PCY={from:today().slice(0,7)+'-01',fromAt:0,hist:[]};saveMonths({}).catch(()=>{render.pm=0})}hero();proEndedOnce();autoClaim();try{PRO()&&A.aiWarm&&!RO()&&A.aiWarm()}catch(e){}document.body.classList.toggle('vtools',view==='tools'||view==='prices');setTimeout(kbCheck,0);setTimeout(zkTick,0);
  document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===view));document.querySelectorAll('.hic[data-v]').forEach(b=>b.classList.toggle('on',b.dataset.v===view));
  const fo=document.activeElement?.id,imp=$('#imp')?.value;
  const ab=$('#nav [data-v=admin]');if(ab){ab.hidden=!A.isAdmin;if(A.admin){const nb=A.admin.payments().length+(A.admin.feedback?A.admin.feedback().filter(x=>!x.done).length:0);ab.innerHTML='المشتركين'+(nb?` <span class="nbadge">${nb}</span>`:'')}}
@@ -1416,6 +1428,8 @@ document.addEventListener('click',async e=>{const el=e.target.closest('button');
   try{await saveMonths({cyc:{...PCY,...nx,hist:[...(PCY.hist||[]),done].slice(-36)}});RSEL='cur';view='home';scrollTo(0,0);render();toast('اتقفل الشهر واتصفّرت الأرباح ✓ بالتوفيق في الشهر الجديد')}catch(e){toast('ما اتحفظش')}return}
  if(a==='reopenp'){const H=[...(PCY.hist||[])];const l=H.pop();if(!l)return;try{await saveMonths({cyc:{...PCY,from:l.from,fromAt:l.fromAt||0,hist:H}});RSEL='cur';render();toast('اتفتح الشهر تاني')}catch(e){toast('ما اتحفظش')}return}
  if(a==='gocl'){RSEL='cur';view='report';render();setTimeout(()=>$('.endm')?.scrollIntoView({behavior:'smooth',block:'center'}),60);return}
+ if(a==='fixdate'){return fixMisdated(d.id)}
+ if(a==='igndate'){const ig=misIgn();ig.push(d.id);try{localStorage.setItem('balata_misd',JSON.stringify(ig.slice(-200)))}catch(e){}MISD=(MISD||[]).filter(x=>x.id!==d.id);return render()}
  if(a==='psnz'){try{localStorage.setItem('balata_psnz',today())}catch(e){}return render()}
  if(a==='closem'){const m=month;try{await saveMonths({closed:{...months,[m]:true}});month=nextMonth(m);view='home';scrollTo(0,0);render();toast('اتقفل '+mLabel(m)+'، أهلاً بـ '+mLabel(month))}catch(e){toast('ما اتحفظش')}return}
  if(a==='reopenm'){const c={...months};delete c[month];try{await saveMonths({closed:c});toast('اتفتح')}catch(e){toast('ما اتحفظش')}return}
@@ -1651,7 +1665,7 @@ const locTxt=id=>id==='credit'?BT('الكريدت','البطاقة الائتم�
 function draftLine(d){if(d.type==='move'&&d.loc===d.tloc&&d.safe!==d.tsafe)return d.tsafe==='main'?BT(`تحويل ${amtTxt(d)} من ${locTxt(d.loc)} لتحت البلاطة`,`تحويل ${amtTxt(d)} من ${locTxt(d.loc)} إلى تحت البلاطة`,`Moved ${amtTxt(d)} from ${locTxt(d.loc)} to under the tile`):BT(`طلّعت ${amtTxt(d)} من تحت البلاطة لـ ${locTxt(d.tloc)}`,`إخراج ${amtTxt(d)} من تحت البلاطة إلى ${locTxt(d.tloc)}`,`Took ${amtTxt(d)} from under the tile to ${locTxt(d.tloc)}`);
  if(d.type==='move')return BT(`تحويل ${amtTxt(d)} من ${locTxt(d.loc)} لـ ${locTxt(d.tloc)}${d.tsafe!==d.safe?' ('+SAFES[d.tsafe]+')':''}`,`تحويل ${amtTxt(d)} من ${locTxt(d.loc)} إلى ${locTxt(d.tloc)}`,`Transfer ${amtTxt(d)} from ${locTxt(d.loc)} to ${locTxt(d.tloc)}`);
  const what=d.type==='in'?BT('دخل','دخل','income'):BT('مصروف','مصروف','expense');const co=d.co===PER?(d.cat||coTxt(PER)):coTxt(d.co);
- return BT(`${what} ${amtTxt(d)} ${d.type==='in'?'من':'على'} «${co}» ${d.type==='in'?'على':'من'} ${locTxt(d.loc)}`,`${what} ${amtTxt(d)} ${d.type==='in'?'من':'على'} «${co}» ${d.type==='in'?'في':'من'} ${locTxt(d.loc)}`,`${what} of ${amtTxt(d)} ${d.type==='in'?'from':'on'} «${co}» ${d.type==='in'?'into':'from'} ${locTxt(d.loc)}`)+(d.party?` · ${d.party}`:'')+(d.date!==today()?` · ${d.date}`:'')}
+ return BT(`${what} ${amtTxt(d)} ${d.type==='in'?'من':'على'} «${co}» ${d.type==='in'?'على':'من'} ${locTxt(d.loc)}`,`${what} ${amtTxt(d)} ${d.type==='in'?'من':'على'} «${co}» ${d.type==='in'?'في':'من'} ${locTxt(d.loc)}`,`${what} of ${amtTxt(d)} ${d.type==='in'?'from':'on'} «${co}» ${d.type==='in'?'into':'from'} ${locTxt(d.loc)}`)+(d.party?` · ${d.party}`:'')+(d.date&&d.date!==today()?` · ${dLabel(d.date)}`:'')}
 const curLocs=out=>{const L=locsFor('cur').filter(l=>l.unit!=='g');return out&&!LIM()?[...L.map(l=>[l.name,l.id]),[locTxt('credit'),'credit']]:L.map(l=>[l.name,l.id])};
 const safeFor=id=>id==='credit'||LIM()||locsFor('cur').some(l=>l.id===id)?'cur':locsFor('main').some(l=>l.id===id)?'main':'cur';
 const LOCWEAK0=r=>r.locWeak;
@@ -1992,7 +2006,7 @@ function aiPlace(name,out){if(!name)return null;const t=nm(name);if(/(تحت ا�
 async function aiTool(name,a){
  if(name==='record_transaction'){if(LIM()&&a.kind==='transfer')return{ok:false,error:'transfers_not_allowed_for_this_member'};
   const amt=+a.amount;if(!(amt>0))return{ok:false,need:'amount'};
-  const d={type:a.kind==='transfer'?'move':a.kind==='in'?'in':'out',amt,loc:null,co:null,cat:null,party:String(a.person||'').slice(0,60),date:/^\d{4}-\d{2}-\d{2}$/.test(a.date||'')&&a.date<=today()?a.date:today(),note:String(a.note||'').slice(0,120),safe:'cur'};
+  const d={type:a.kind==='transfer'?'move':a.kind==='in'?'in':'out',amt,loc:null,co:null,cat:null,party:String(a.person||'').slice(0,60),date:aiDate(a.date)||today(),note:String(a.note||'').slice(0,120),safe:'cur'};
   const curNames=curLocs(d.type==='out').map(x=>x[0]);
   if(d.type==='move'){const f=aiPlace(a.place,false),t=aiPlace(a.to_place,false);
    if(f==='MAIN'){d.safe='main';d.tsafe='cur';d.tloc=t&&t!=='MAIN'?t:null;d.loc=d.tloc&&locsFor('main').some(l=>l.id===d.tloc)?d.tloc:(locsFor('main')[0]||{}).id}
@@ -2040,6 +2054,9 @@ async function aiTool(name,a){
 
 /* ---- everything else in the app: Balata drives the same screens a person would, so every rule and check still applies ---- */
 /* must=true: deleting always waits for a tap, even when «save right away» is on, so no text she reads can make her delete */
+/* the voice model sometimes says a wrong year (e.g. 2025 for 2026), which hid transactions in an old month: only trust a date from the last 2 months, never the future */
+function aiDate(x){const t=today();if(!/^\d{4}-\d{2}-\d{2}$/.test(x||''))return null;if(x>t||x<addDays(t,-62))return null;return x}
+function aiDue(x){const t=today();if(!/^\d{4}-\d{2}-\d{2}$/.test(x||''))return null;return x<addDays(t,-62)||x>addDays(t,800)?null:x}
 function aiAsk(line,must){if(botP().auto&&!must)return Promise.resolve(true);return new Promise(r=>{AI.wait=r;BOT.log.push({b:1,text:BT('أنفّذ ده؟','أنفّذ هذا؟','Do this?'),card:esc(line),btns:[[BT('نفّذ ✓','نفّذ ✓','Do it ✓'),'aiok',''],[BT('إلغاء','إلغاء','Cancel'),'aino','']]});drawBot();setTimeout(()=>{if(AI.wait===r){AI.wait=null;r(false)}},90000)})}
 /* open a sheet with the values set, then press its save button in code; whatever error the sheet shows comes back */
 async function viaSheet(st,save){paint();try{await save()}catch(e){}const err=sheetMode&&st&&st.err?st.err:'';if(sheetMode)closeSheet();return err?{ok:false,error:err}:{ok:true}}
@@ -2057,11 +2074,11 @@ const ADD_TOOLS={
   const q=nz(a.text||'');let R=L.filter(t=>t.type!=='adj');if(a.kind&&a.kind!=='any')R=R.filter(t=>(a.kind==='transfer'?'move':a.kind)===t.type);if(+a.amount>0)R=R.filter(t=>Math.abs((+t.amt||0)-(+a.amount))<0.01);
   if(q)R=R.filter(t=>q.split(' ').every(w=>nz([t.co===PER?t.cat:t.co,t.party,t.note,lName(t.loc),t.tloc?lName(t.tloc):''].join(' ')).includes(w)));
   R=R.sort((x,y)=>String(y.date).localeCompare(String(x.date))||(y.at||0)-(x.at||0)).slice(0,Math.min(20,+a.limit||10));return{ok:true,month:m,count:R.length,transactions:R.map(txBrief)}},
- async edit_transaction(a){const t=findTx(a.id);if(!t)return{ok:false,error:'not_found_use_find_transactions'};if(t.type==='adj')return{ok:false,error:'balance_fixes_cannot_be_edited_here'};const before={...t};
-  const ch=[];if(+a.amount>0)ch.push('المبلغ '+fmt(a.amount));if(a.date)ch.push('التاريخ '+a.date);if(a.place)ch.push('المكان '+a.place);if(a.company)ch.push('الشركة '+a.company);if(a.category)ch.push('البند '+a.category);if(a.person!=null)ch.push('الشخص '+a.person);if(a.note!=null)ch.push('البيان '+a.note);
+ async edit_transaction(a){if(a.date&&!aiDate(a.date))return{ok:false,error:'date_must_be_within_the_last_2_months',today:today()};const t=findTx(a.id);if(!t)return{ok:false,error:'not_found_use_find_transactions'};if(t.type==='adj')return{ok:false,error:'balance_fixes_cannot_be_edited_here'};const before={...t};
+  const ch=[];if(+a.amount>0)ch.push('المبلغ '+fmt(a.amount));if(aiDate(a.date))ch.push('التاريخ '+dLabel(a.date));if(a.place)ch.push('المكان '+a.place);if(a.company)ch.push('الشركة '+a.company);if(a.category)ch.push('البند '+a.category);if(a.person!=null)ch.push('الشخص '+a.person);if(a.note!=null)ch.push('البيان '+a.note);
   if(!await aiAsk('تعديل عملية '+fmt(t.amt)+' ج ('+t.date+'): '+ch.join('، ')))return{ok:false,status:'cancelled'};
   editTx(a.id);if(sheetMode!=='form')return{ok:false,error:'cannot_open'};
-  if(+a.amount>0)F.amt=String(+a.amount);if(/^\d{4}-\d{2}-\d{2}$/.test(a.date||''))F.date=a.date;
+  if(+a.amount>0)F.amt=String(+a.amount);if(aiDate(a.date))F.date=a.date;
   if(a.place){const l=aiPlace(a.place,F.type==='out');if(!l||l==='MAIN'){closeSheet();return{ok:false,error:'unknown_place',options:curLocs(true).map(x=>x[0])}}F.loc=l;F.safe=safeFor(l)}
   if(a.company){const c=botList(nm(a.company),COS(),coX);if(!c){closeSheet();return{ok:false,error:'unknown_company',options:COS()}}F.co=c}
   if(a.category){const c=botList(nm(a.category),PCATS(),catX);if(!c){closeSheet();return{ok:false,error:'unknown_category',options:PCATS()}}F.co=PER;F.cat=c}
@@ -2072,23 +2089,23 @@ const ADD_TOOLS={
  async list_debts(){if(LIM())return{ok:false,error:'not_available_for_this_member'};return{ok:true,debts:openDebts().map(d=>({id:d.id,direction:d.dir==='lee'?'owed_to_me':'i_owe',kind:d.kind==='loan'?'loan':'work',person:d.party,remaining:remOf(d),company:d.co===PER?'personal':d.co||undefined}))}},
  async add_debt(a){if(LIM())return{ok:false,error:'not_available_for_this_member'};const dir=a.direction==='i_owe'?'alaya':'lee',kind=a.kind==='loan'?'loan':'due';
   if(!await aiAsk((dir==='lee'?'ليك عند ':'عليك لـ ')+a.person+' '+fmt(a.amount)+' ج'))return{ok:false,status:'cancelled'};
-  newDebt(dir);D.kind=kind;const pp=people().find(p=>lower(p.name)===lower(a.person));D.pick=pp?pp.name:NEW;D.party=pp?'':String(a.person||'');D.amt=String(+a.amount||'');if(/^\d{4}-\d{2}-\d{2}$/.test(a.date||''))D.date=a.date;D.note=String(a.note||'');
+  newDebt(dir);D.kind=kind;const pp=people().find(p=>lower(p.name)===lower(a.person));D.pick=pp?pp.name:NEW;D.party=pp?'':String(a.person||'');D.amt=String(+a.amount||'');if(aiDate(a.date))D.date=a.date;D.note=String(a.note||'');
   if(kind==='due'){const c=a.company?botList(nm(a.company),COS(),coX):(COS().length===1?COS()[0]:'');if(!c&&!(dir==='alaya'&&/شخص|personal/.test(nm(a.company||'')))){closeSheet();return{ok:false,need:'company',options:COS()}}D.co=c||PER}
   else{const l=a.place?aiPlace(a.place,false):(curLocs(false).length===1?curLocs(false)[0][1]:null);if(!l||l==='MAIN'){closeSheet();return{ok:false,need:'place',options:curLocs(false).map(x=>x[0])}}D.loc=l;D.safe=safeFor(l)}
   return viaSheet(D,saveDebt)},
  async pay_debt(a){const d=debtOf(a.id);if(!d)return{ok:false,error:'not_found_use_list_debts'};const l=a.place?aiPlace(a.place,d.dir!=='lee'):(curLocs(false).length===1?curLocs(false)[0][1]:null);if(!l||l==='MAIN')return{ok:false,need:'place',options:curLocs(d.dir!=='lee').map(x=>x[0])};
   if(!await aiAsk((d.dir==='lee'?'تحصيل ':'سداد ')+fmt(a.amount)+' ج · '+d.party+' · '+lName(l)))return{ok:false,status:'cancelled'};
-  const before=remOf(d);openDebt(a.id);D.amt=String(+a.amount);D.loc=l;D.safe=safeFor(l);if(/^\d{4}-\d{2}-\d{2}$/.test(a.date||''))D.date=a.date;const r=await viaSheet(D,payDebt);if(r.ok)r.remaining=Math.max(0,before-a.amount);return r},
+  const before=remOf(d);openDebt(a.id);D.amt=String(+a.amount);D.loc=l;D.safe=safeFor(l);if(aiDate(a.date))D.date=a.date;const r=await viaSheet(D,payDebt);if(r.ok)r.remaining=Math.max(0,before-a.amount);return r},
  async delete_debt(a){const d=debtOf(a.id);if(!d)return{ok:false,error:'not_found_use_list_debts'};if(!await aiAsk('مسح '+d.party+' · '+fmt(remOf(d))+' ج',1))return{ok:false,status:'cancelled'};openDebt(a.id);D.del=1;return viaSheet(D,delDebt)},
  async list_bills(){const due=x=>({id:x.b.id,name:x.b.name,due_now:x.amt,times:x.n,since:x.date});return{ok:true,bills:bills.map(b=>({id:b.id,name:b.name,amount:+b.amt,frequency:b.freq,first_due:b.due})),bills_due_now:billsOpen().map(due),fixed_incomes:incs.map(b=>({id:b.id,name:b.name,amount:+b.amt,frequency:b.freq,first_due:b.due,company:b.co})),incomes_due_now:incOpen().map(due)}},
  async add_bill(a){if(!await aiAsk((a.income?'دخل ثابت ':'التزام ')+a.name+' · '+fmt(a.amount)+' ج · '+(FREQ[a.frequency]||'')))return{ok:false,status:'cancelled'};
-  openBill(null,a.income?1:0);Object.assign(BL,{name:String(a.name||''),amt:String(+a.amount||''),freq:['once','monthly','yearly'].includes(a.frequency)?a.frequency:'monthly',due:/^\d{4}-\d{2}-\d{2}$/.test(a.due||'')?a.due:today(),life:'1',past:''});
+  openBill(null,a.income?1:0);Object.assign(BL,{name:String(a.name||''),amt:String(+a.amount||''),freq:['once','monthly','yearly'].includes(a.frequency)?a.frequency:'monthly',due:aiDue(a.due)||today(),life:'1',past:''});
   if(a.income){const c=a.company?botList(nm(a.company),COS(),coX):COS()[0];if(c)BL.co=c}else{const c=a.company?botList(nm(a.company),COS(),coX):null;if(c)BL.co=c;else{BL.co=PER;const k=a.category?botList(nm(a.category),PCATS(),catX):null;if(k)BL.cat=k}}
   return viaSheet(BL,saveBill)},
  async pay_bill(a){const inc=incs.some(b=>b.id===a.id);const o=(inc?incOpen():billsOpen()).find(x=>x.b.id===a.id);if(!o)return{ok:false,error:'nothing_due_now_for_this_one'};
   const l=a.place?aiPlace(a.place,!inc):(curLocs(!inc).length===1?curLocs(!inc)[0][1]:null);if(!l||l==='MAIN')return{ok:false,need:'place',options:curLocs(!inc).map(x=>x[0])};
   if(!await aiAsk((inc?'قبض ':'دفع ')+o.b.name+' · '+fmt(+a.amount>0?a.amount:o.amt)+' ج · '+lName(l)))return{ok:false,status:'cancelled'};
-  openBillPay(a.id,o.key,inc?1:0);if(+a.amount>0)BL.amt=String(+a.amount);BL.loc=l;BL.safe=l==='credit'?'cur':safeFor(l);if(/^\d{4}-\d{2}-\d{2}$/.test(a.date||''))BL.date=a.date;return viaSheet(BL,payBill)},
+  openBillPay(a.id,o.key,inc?1:0);if(+a.amount>0)BL.amt=String(+a.amount);BL.loc=l;BL.safe=l==='credit'?'cur':safeFor(l);if(aiDate(a.date))BL.date=a.date;return viaSheet(BL,payBill)},
  async delete_bill(a){const inc=incs.some(b=>b.id===a.id);const b=(inc?incs:bills).find(x=>x.id===a.id);if(!b)return{ok:false,error:'not_found_use_list_bills'};if(!await aiAsk('مسح '+b.name,1))return{ok:false,status:'cancelled'};openBill(a.id,inc?1:0);BL.del=1;return viaSheet(BL,delBill)},
  async manage_list(a){if(!canEdit)return{ok:false,error:'only_the_account_owner_can_change_this'};const n=String(a.name||'').trim(),nn=String(a.new_name||'').trim();if(!n)return{ok:false,need:'name'};
   if(!await aiAsk({add:'إضافة',remove:'شيل',rename:'تغيير اسم'}[a.action]+' '+n+(nn?' ← '+nn:''),a.action==='remove'))return{ok:false,status:'cancelled'};
@@ -2116,7 +2133,7 @@ const ADD_TOOLS={
  async make_invoice(a){const L=openDebts('lee');if(!L.length)return{ok:false,error:'nobody_owes_money'};const q=nz(a.person||'');
   const ds=L.filter(d=>nz(d.party)===q);const hit=ds.length?ds:L.filter(d=>q&&(nz(d.party).includes(q)||q.includes(nz(d.party))));const names=[...new Set(hit.map(d=>d.party))];
   if(names.length!==1)return{ok:false,error:names.length?'which_person':'person_not_found',options:names.length?names:[...new Set(L.map(d=>d.party))]};
-  const d=hit.sort((x,y)=>remOf(y)-remOf(x))[0];INV={id:d.id,all:a.all!==false,due:/^\d{4}-\d{2}-\d{2}$/.test(a.due||'')?a.due:''};if(a.phone){INV.ph=String(a.phone);savePhone(d.party,a.phone)}
+  const d=hit.sort((x,y)=>remOf(y)-remOf(x))[0];INV={id:d.id,all:a.all!==false,due:aiDue(a.due)||''};if(a.phone){INV.ph=String(a.phone);savePhone(d.party,a.phone)}
   const v=invData(d,INV.all);const ar=x=>esc(BT(...x));
   BOT.log.push({b:1,text:BT('الفاتورة جاهزة، اختار تبعتها إزاي:','الفاتورة جاهزة، اختر طريقة الإرسال:','The invoice is ready, how do you want to send it?'),card:`<b>${esc(d.party)}</b> · ${esc(fmt(v.rem))} ${ar(['ج','ج.م','EGP'])}<div class="bbtns" style="margin-top:8px"><button class="bch" data-ba="inv" data-bv="pdf|${esc(d.id)}|${INV.all?1:0}">📄 PDF</button><button class="bch" data-ba="inv" data-bv="wa|${esc(d.id)}|${INV.all?1:0}">💬 ${ar(['رسالة واتساب','رسالة واتساب','WhatsApp message'])}</button><button class="bch" data-ba="inv" data-bv="copy|${esc(d.id)}|${INV.all?1:0}">📋 ${ar(['انسخ','انسخ','Copy'])}</button><button class="bch" data-ba="inv" data-bv="rem|${esc(d.id)}|${INV.all?1:0}">🔔 ${ar(['فكّره','ذكّره','Remind'])}</button></div>`});drawBot();
   return{ok:true,client:d.party,amount_due:v.rem,items:v.lines.length,profile_complete:profOK(),has_client_phone:!!waNum(v.phone),note:'buttons are shown in the chat; the person taps PDF or WhatsApp to send it themselves'}},
