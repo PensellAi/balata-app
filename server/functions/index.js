@@ -15,6 +15,9 @@ const ORIGINS=[/^https:\/\/balata-app\.web\.app$/,/^https:\/\/(my-money-1a67e|ba
 let MODEL=null,MODEL_AT=0;
 
 /* newest Gemini model that can hold a live voice conversation */
+/* never makes the person wait: a known good model answers right away and the newest one is looked up in the background */
+const DEF_MODEL='models/gemini-2.5-flash-native-audio-preview-09-2025';let MODEL_P=null;
+function modelNow(ai){if(!MODEL||Date.now()-MODEL_AT>6*3600e3){if(!MODEL_P)MODEL_P=pickModel(ai).catch(()=>MODEL).finally(()=>{MODEL_P=null})}return MODEL_P&&!MODEL?MODEL_P:Promise.resolve(MODEL||DEF_MODEL)}
 async function pickModel(ai){if(MODEL&&Date.now()-MODEL_AT<6*3600e3)return MODEL;
  const ok=[];try{const pager=await ai.models.list({config:{pageSize:200}});for await(const m of pager){const a=m.supportedActions||[];if(a.includes('bidiGenerateContent')&&/gemini/.test(m.name)&&!/translate|thinking|lyria|exp|tts|image/.test(m.name))ok.push(m.name)}}catch(e){}
  const score=n=>{const v=(n.match(/gemini-(\d+(?:\.\d+)?)/)||[])[1];return(+v||0)*100+(/native-audio/.test(n)?20:0)+(/live/.test(n)?10:0)-(/preview/.test(n)?0:0)-(/exp|lite/.test(n)?30:0)};
@@ -76,22 +79,25 @@ function tokenConfig({now,model,voice,system,maxMs}){return{uses:1,expireTime:ne
  liveConnectConstraints:{model,config:{responseModalities:['AUDIO'],speechConfig:{voiceConfig:{prebuiltVoiceConfig:{voiceName:voice}}},systemInstruction:{parts:[{text:system}]},tools:TOOLS}},
  lockAdditionalFields:[],httpOptions:{apiVersion:'v1alpha'}}}
 exports._tokenConfig=tokenConfig;exports._ORIGINS=ORIGINS;
-const day=()=>new Date(Date.now()+2*3600e3).toISOString().slice(0,10);
+/* Cairo's own date (Egypt moves its clocks in summer) */
+const day=()=>new Intl.DateTimeFormat('en-CA',{timeZone:'Africa/Cairo'}).format(new Date());
 const ms=x=>x&&x.toMillis?x.toMillis():+x||0;
 
-exports.balataAI=onRequest({region:'europe-west1',secrets:[KEY],cors:ORIGINS,memory:'256MiB',timeoutSeconds:30,maxInstances:10},async(req,res)=>{
+exports.balataAI=onRequest({region:'europe-west1',secrets:[KEY],cors:ORIGINS,memory:'512MiB',cpu:1,timeoutSeconds:30,maxInstances:10},async(req,res)=>{
  try{
   if(req.method!=='POST')return res.status(405).json({error:'method'});
+  if(String(req.rawBody||'').startsWith('{"warm"')||(req.body&&req.body.warm)){if(!MODEL&&!MODEL_P)modelNow(new GoogleGenAI({apiKey:KEY.value(),httpOptions:{apiVersion:'v1alpha'}}));return res.status(204).end()}
   const h=req.get('authorization')||'';const idt=h.startsWith('Bearer ')?h.slice(7):'';if(!idt)return res.status(401).json({error:'auth'});
   let u;try{u=await getAuth().verifyIdToken(idt)}catch(e){return res.status(401).json({error:'auth'})}
   const email=String(u.email||'').toLowerCase();const pwOnly=u.firebase&&u.firebase.sign_in_provider==='password';
   if(!email||(pwOnly&&!u.email_verified))return res.status(403).json({error:'verify'});
   const b=req.body||{};const wid=String(b.wid||'');if(!/^[A-Za-z0-9_-]{6,64}$/.test(wid))return res.status(400).json({error:'wid'});
-  const acc=await db.doc('accounts/'+wid).get();if(!acc.exists)return res.status(403).json({error:'account'});const A=acc.data();
+  const ai=new GoogleGenAI({apiKey:KEY.value(),httpOptions:{apiVersion:'v1alpha'}});const mP=modelNow(ai);
+  const[acc,pubS]=await Promise.all([db.doc('accounts/'+wid).get(),db.doc('public/settings').get()]);if(!acc.exists)return res.status(403).json({error:'account'});const A=acc.data();
   const members=(A.members||[]).map(x=>String(x).toLowerCase());const isAdmin=OWNER&&email===OWNER;
   if(!members.includes(email)&&!isAdmin)return res.status(403).json({error:'account'});
   const now=Date.now();const plan=isAdmin||ms(A.paidUntil)>now?'sub':ms(A.trialEnds)>now?'trial':null;if(!plan)return res.status(403).json({error:'expired'});
-  const pubS=await db.doc('public/settings').get();const P=pubS.exists?pubS.data():{};
+  const P=pubS.exists?pubS.data():{};
   if(P.aiOff&&!isAdmin)return res.status(503).json({error:'off'});
   let voice=VOICES.includes(P.aiVoice)?P.aiVoice:'Kore';
   if(b.sample){if(!isAdmin||!VOICES.includes(b.sample))return res.status(403).json({error:'sample'});voice=b.sample}
@@ -100,8 +106,7 @@ exports.balataAI=onRequest({region:'europe-west1',secrets:[KEY],cors:ORIGINS,mem
   const left=await db.runTransaction(async t=>{const s=await t.get(ref);const d=s.exists?s.data():{};const mine=(d.u&&d.u[key])||0,all=d.total||0;
    if(!isAdmin&&(mine>=LIMIT[plan]||all>=LIMIT.all))return -1;t.set(ref,{total:all+1,u:{[key]:mine+1}},{merge:true});return LIMIT[plan]-mine-1});
   if(left<0)return res.status(429).json({error:'limit',plan});
-  const ai=new GoogleGenAI({apiKey:KEY.value(),httpOptions:{apiVersion:'v1alpha'}});
-  const model=await pickModel(ai);
+  const model=await mP;
   const lang=['eg','ar','en'].includes(b.lang)?b.lang:'eg';const system=SYS[lang]+RULES,maxMs=plan==='sub'?15*60e3:6*60e3;
   const tok=await ai.authTokens.create({config:tokenConfig({now,model,voice,system,maxMs})});
   res.json({token:tok.name,model,voice,system,tools:TOOLS,left,plan,maxMs});

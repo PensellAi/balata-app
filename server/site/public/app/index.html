@@ -284,6 +284,8 @@ body.botopen .fab,body.botopen .fabtip{display:none!important}
 .stabs button.on{background:var(--em);border-color:var(--em);color:#fff;font-weight:700}
 .stab-body>h2:first-child{margin-top:6px}
 
+.bmic.wait{opacity:.55;position:relative}.bmic.wait::after{content:'';position:absolute;inset:-3px;border-radius:50%;border:3px solid transparent;border-top-color:var(--emi);animation:bspin .8s linear infinite}@keyframes bspin{to{transform:rotate(360deg)}}.bot-ib[disabled]{opacity:.4}
+
 .top{padding-top:max(20px,env(safe-area-inset-top))}
 </style></head><body><div id="splash" aria-hidden="true">
 <style>
@@ -359,9 +361,9 @@ const lower=x=>String(x||'').trim().toLowerCase();
 const SAFES={cur:'فلوس معايا حاليًا',main:'تحت البلاطة'};
 const PER='__per',OPEN='__open',NEW='__new';
 const DEFAULT_CFG={companies:['Pensell','Mediabuing','Freelancing','Alezz','تصوير'],personalCats:['أكل','شرب','علاج','مواصلات','إيجار','أقساط','جمعية'],locs:[{id:'cash',name:'كاش',unit:'egp'},{id:'vf_ahmed',name:'فودافون كاش أحمد',unit:'egp'},{id:'vf_esraa',name:'فودافون كاش إسراء',unit:'egp'},{id:'ip_qnb',name:'إنستاباي البنك القطري',unit:'egp'},{id:'ip_cib',name:'إنستاباي CIB',unit:'egp'},{id:'gold',name:'سبايك دهب',unit:'g'}],allowed:['__OWNER_EMAIL__'],admins:['__OWNER_EMAIL__'],goldPrice:0,p2vf:'vf_esraa'};
-let A=null,cfg=null,txs=[],base=undefined,old={},txUnsub=null,txFrom=null,rolled=false,txReady=false,debts=[],months={},learn={},inbox=[],secret=null,myId=null,canEdit=false,ok=false,started=false,syncing=false,synced=false,lastSync='';
+let A=null,cfg=null,txs=[],base=undefined,old={},txUnsub=null,txFrom=null,rolled=false,txReady=false,debts=[],months={},PCY={},pcyLoaded=false,RSEL='cur',learn={},inbox=[],secret=null,myId=null,canEdit=false,ok=false,started=false,syncing=false,synced=false,lastSync='';
 let txSeen=false,debtsReady=false,billsReady=false;
-const APPV='47';
+const APPV='48';
 /* self-update: if the server has a newer build than this screen, drop every cache and reload once (Android WebView keeps old copies) */
 async function verCheck(){try{const r=await fetch('/version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();if(!j.v||String(j.v)===APPV)return;
  const k='balata_upd_'+j.v;if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,'1');
@@ -370,7 +372,7 @@ async function verCheck(){try{const r=await fetch('/version.json?t='+Date.now(),
 setTimeout(verCheck,1500);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')verCheck()});
 const LIM=()=>!!(A&&A.limited);
 const RO=()=>!!(A&&A.expired);
-const WR=new Set(['calcuse','ccadj','zkpay','zksave','zkset','zktoday','zkreset','zkseen','adde','addex','addi','addl','addm','adj','closedebt','closem','deladj','delbill','deldebt','editdebt','genkey','import','new','newbill','newinc','newdebt','parse','paste','pay','paybill','paydebt','reopenm','save','saveadj','savebill','savedebt','savegp','skip','skipjunk','sync','xfer','del']);
+const WR=new Set(['calcuse','ccadj','zkpay','zksave','zkset','zktoday','zkreset','zkseen','adde','addex','addi','addl','addm','adj','closedebt','closem','closep','reopenp','deladj','delbill','deldebt','editdebt','genkey','import','new','newbill','newinc','newdebt','parse','paste','pay','paybill','paydebt','reopenm','save','saveadj','savebill','savedebt','savegp','skip','skipjunk','sync','xfer','del']);
 const dataReady=()=>base!==undefined&&txSeen&&debtsReady&&billsReady;
 let view='home',month=today().slice(0,7),fC='all',q='';
 let payMode=false,payImg=null,lockArm=null,F=null,P=null,D=null,DL=null,sheetMode=null,undoFn=null,tt=null;
@@ -436,11 +438,12 @@ function occs(b,upto){if(!b||!/^\d{4}-\d{2}-\d{2}$/.test(b.due||''))return[];
  for(let i=0;i<1200;i++){const date=ymd(y,m,d0),ym=date.slice(0,7);if(date>upto||(b.to&&ym>b.to))break;out.push({key:b.freq==='yearly'?String(y):ym,date});m+=st;while(m>12){m-=12;y++}}
  return out}
 const bPaid=(b,k)=>!!(b.paid&&b.paid[k]);
-function openOccs(b){const t=today();return occs(b,b.freq==='once'?'9999-12-31':ymd(+t.slice(0,4),+t.slice(5,7),31)).filter(o=>!bPaid(b,o.key))}
+/* bills count for the whole month they fall in; a fixed income only counts as «owed to me» from its payday until it's marked received */
+function openOccs(b,inc){const t=today();return occs(b,inc?t:b.freq==='once'?'9999-12-31':ymd(+t.slice(0,4),+t.slice(5,7),31)).filter(o=>!bPaid(b,o.key))}
 /* overdue months of one bill are merged with the current one into a single item */
 function billsOpen(){return openSet(bills)}
-function incOpen(){return openSet(incs)}
-function openSet(L){return L.flatMap(b=>{const o=openOccs(b);if(!o.length)return[];const ks=o.map(x=>x.key);return[{b,keys:ks,key:ks.join(','),last:ks[ks.length-1],date:o[0].date,ldate:o[o.length-1].date,n:o.length,amt:(+b.amt||0)*o.length}]})}
+function incOpen(){return openSet(incs,1)}
+function openSet(L,inc){return L.flatMap(b=>{const o=openOccs(b,inc);if(!o.length)return[];const ks=o.map(x=>x.key);return[{b,keys:ks,key:ks.join(','),last:ks[ks.length-1],date:o[0].date,ldate:o[o.length-1].date,n:o.length,amt:(+b.amt||0)*o.length}]})}
 function incAlerts(){const t=today();return incOpen().filter(x=>x.date<=t&&!(x.b.dism||{})[x.last]&&!((x.b.snz||{})[x.last]>t)).sort((a,b)=>a.date.localeCompare(b.date))}
 function billAlerts(){const t=today();return billsOpen().filter(x=>x.date<=t&&!(x.b.dism||{})[x.last]&&!((x.b.snz||{})[x.last]>t)).sort((a,b)=>a.date.localeCompare(b.date))}
 const billWhen=(x,t0)=>x.n>1?'متجمّع '+x.n+(x.b.freq==='yearly'?' سنين':' شهور')+' · متأخر من '+dLabel(x.date):(x.date<t0?'متأخر من ':x.date===t0?'النهارده · ':'مستحق ')+dLabel(x.date);
@@ -514,7 +517,7 @@ function startApp(adapter){A=adapter;myId=A.id||A.email||'';setTimeout(()=>{try{
    A.watchCol('debts',l=>{debts=l;debtsReady=true;render()},()=>{debtsReady=true;render()});
    try{A.watchCol('bills',l=>{bills=l;billsReady=true;render()},()=>{billsReady=true;render()})}catch(e){billsReady=true}
    try{A.watchCol('incomes',l=>{incs=l;render()},()=>{})}catch(e){}
-   A.watchDoc('meta/months',d=>{months=d?.closed||{};render()},()=>{});
+   A.watchDoc('meta/months',d=>{months=d?.closed||{};PCY=d?.cyc||{};pcyLoaded=true;render()},()=>{});
    A.watchDoc('meta/learn',d=>{learn=d?.map||{}},()=>{});
    A.watchQuery('inbox',[['status','==','new']],(l,fromCache)=>{inbox=l;render();if(A.sync&&!synced&&!fromCache){synced=true;doSync(true)}},()=>{});
    if(canEdit&&A.kind==='firebase')A.watchDoc('secret/main',d=>{secret=d;if(view==='settings')render()},()=>{})}
@@ -556,10 +559,10 @@ const sorted=()=>[...txs].sort((a,b)=>String(b.date).localeCompare(String(a.date
 
 function hero(){if(LIM()&&dataReady()){$('#hdate').textContent=mLabel(month);$('#hero').innerHTML=view!=='home'?'':'<div style="font-size:18px;margin-top:10px">أهلًا 👋</div><div style="font-size:14px;opacity:.85">سجّل الفلوس اللي دخلت أو اتصرفت، وسدّد الالتزامات</div>';return}
  if(!dataReady()){$('#hdate').textContent=mLabel(month);$('#hero').innerHTML=view!=='home'?'':'<div style="font-size:14px;margin-top:10px">بيحسب فلوسك…</div><div class="hero-n">…</div>';return}
- const st=stats(month),{b,cr}=bal(),c=safeTot(b,'cur'),dt=debtTot();
+ const P0=curPer(),PL=perTxs(P0),st=stats(null,PL||[]),{b,cr}=bal(),c=safeTot(b,'cur'),dt=debtTot();
  $('#hdate').textContent=mLabel(month);if(view!=='home'){$('#hero').innerHTML='';return}
  const now=c.ok?c.val:c.e,owe=Math.max(cr,0),fin=now+dt.lee-dt.alaya-owe,nl=curLocs(false).length;
- const S=[[`أرباح ${mLabel(month)}${!txReady&&navigator.onLine!==false?' <span style="opacity:.75">· بيحدّث…</span>':''}`,`${st.total<0?'−':''}${fmt(Math.abs(st.total))} ج`,`<span>أرباح الشركات <b>${fmt(st.profit)}</b></span><span>المصاريف <b>${fmt(st.perTot)}</b></span>`],
+ const S=[[`أرباح الشهر <span style="opacity:.75">· من ${esc(dLabel(P0.from))}</span>${(!txReady||!PL)&&navigator.onLine!==false?' <span style="opacity:.75">· بيحدّث…</span>':''}`,PL?`${st.total<0?'−':''}${fmt(Math.abs(st.total))} ج`:'…',`<span>أرباح الشركات <b>${fmt(st.profit)}</b></span><span>المصاريف <b>${fmt(st.perTot)}</b></span>`],
   ['فلوس معايا حاليًا',money(now),`<span>في <b>${nl}</b> ${nl===1?'مكان':'أماكن'}</span>${c.ok?'':'<span>'+esc(holdTxt(c))+'</span>'}`],
   ['لو حصّلت وسدّدت',money(fin),`<span>+ ليا <b>${fmt(dt.lee)}</b></span><span>− عليا <b>${fmt(dt.alaya+owe)}</b></span>`]];
  HS=Math.min(HS,S.length-1);
@@ -616,7 +619,7 @@ function worth(){const{b,cr}=bal(),c=safeTot(b,'cur'),dt=debtTot();const ht=hold
 function incAlertsHTML(){const al=incAlerts(),t=today();if(!al.length)return '';
  return al.map(x=>`<div class="balert inc"><div><b>💰 ${x.date<t?'فات ميعاد':'النهارده'} قبض ${esc(x.b.name)}</b><span>${fmt(x.amt)} ج${x.n>1?' ('+x.n+' × '+fmt(+x.b.amt||0)+')':''}${x.date<t?' من '+esc(dLabel(x.date)):''}</span></div>
  <div class="row"><button class="btn em" data-inc="${esc(x.b.id)}" data-k="${esc(x.key)}">أضفه</button><button class="btn" data-bsnz="${esc(x.b.id)}" data-k="${esc(x.key)}">فكّرني بكرة</button><button class="btn" data-bdis="${esc(x.b.id)}" data-k="${esc(x.key)}">تجاهل</button></div></div>`).join('')}
-function billAlertsHTML(){const al=billAlerts(),t=today();const ih=LIM()?'':zkAlertHTML()+incAlertsHTML();if(!al.length)return ih;
+function billAlertsHTML(){const al=billAlerts(),t=today();const ih=LIM()?'':perAlertHTML()+zkAlertHTML()+incAlertsHTML();if(!al.length)return ih;
  return ih+al.map(x=>`<div class="balert"><div><b>📌 ${x.date<t?'متأخر':'النهارده معاد'}: ${esc(x.b.name)}</b><span>عليك ${fmt(x.amt)} ج${x.n>1?' ('+x.n+' × '+fmt(+x.b.amt||0)+')':''}${x.date<t?' من '+esc(dLabel(x.date)):''}</span></div>
  <div class="row"><button class="btn pri" data-bill="${esc(x.b.id)}" data-k="${esc(x.key)}">سدّد</button><button class="btn" data-bsnz="${esc(x.b.id)}" data-k="${esc(x.key)}">فكّرني بكرة</button><button class="btn" data-bdis="${esc(x.b.id)}" data-k="${esc(x.key)}">تجاهل</button></div></div>`).join('')}
 const minDate=()=>{const d=new Date();d.setDate(1);d.setMonth(d.getMonth()-1);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-01'};
@@ -639,10 +642,25 @@ function vList(){const qq=q.trim();const M=monthTxs(month);if(!M)return '<h2>ا�
  return `<h2>العمليات</h2><div class="g3"><input type="month" id="fm" value="${esc(month)}" aria-label="الشهر"><select id="fc" aria-label="الشركة">${opt(cos,fC)}</select><input id="fq" placeholder="دوّر في البيان" value="${esc(q)}"></div>
  <p class="note">${l.length} عملية · دوس على أي عملية عشان تعدّلها أو تمسحها</p><div class="list">${l.map(txRow).join('')||'<p class="empty">مفيش عمليات في الشهر ده.</p>'}</div>`}
 
-function vReport(){if(!monthTxs(month))return '<h2>تقرير '+mLabel(month)+'</h2><p class="empty">بيجيب الشهر ده…</p>';const st=stats(month),dt=debtTot();
+/* ===== the person's own month: runs from the last time they closed it (25th, 30th, 5th… whatever suits them) ===== */
+const saveMonths=o=>A.set('meta/months',{closed:months,cyc:PCY,...o});
+function curPer(){const ok=/^\d{4}-\d{2}-\d{2}$/.test(PCY.from||'');return{from:ok?PCY.from:today().slice(0,7)+'-01',fromAt:ok?+PCY.fromAt||0:0,to:null,toAt:0}}
+const inPer=(t,p)=>{const d=String(t.date||''),a=+t.at||0;if(d<p.from||(d===p.from&&p.fromAt&&a<=p.fromAt))return false;if(p.to&&(d>p.to||(d===p.to&&p.toAt&&a>p.toAt)))return false;return true};
+const PRNG={};
+function perTxs(p){const cut=asOfM()+'-01';if(p.from>=cut)return txs.filter(t=>inPer(t,p));
+ const end=p.to&&p.to<cut?p.to:null,k=p.from+'|'+(end||'');let c=PRNG[k];
+ if(!c||(!c.busy&&Date.now()-c.at>60000)){const prev=c&&c.l;c=PRNG[k]={l:prev||null,at:Date.now(),busy:1};A.query('tx',[['date','>=',p.from],end?['date','<=',end]:['date','<',cut]]).then(l=>{PRNG[k]={l,at:Date.now()};render()}).catch(()=>{PRNG[k]={l:prev||null,at:Date.now()}})}
+ if(!c.l)return null;return(end?c.l:[...c.l,...txs]).filter(t=>inPer(t,p))}
+const perDays=p=>Math.round((new Date(today()+'T12:00:00')-new Date(p.from+'T12:00:00'))/864e5);
+const perLabel=(p,cur)=>cur?'الشهر الحالي · من '+dLabel(p.from):'من '+dLabel(p.from)+' لحد '+dLabel(p.to);
+function repSel(){if(RSEL==='cal'){const L=monthTxs(month);return{cal:1,m:month,label:'شهر '+mLabel(month),L}}
+ const H=PCY.hist||[];const i=RSEL[0]==='h'?+RSEL.slice(1):-1;const old=i>=0&&H[i];const p=old||curPer();return{p,cur:!old,idx:old?i:-1,last:old&&i===H.length-1,label:perLabel(p,!old),L:perTxs(p),m:(p.to||today()).slice(0,7)}}
+function perAlertHTML(){if(LIM()||!pcyLoaded)return '';const p=curPer(),n=perDays(p);if(n<30)return '';let s='';try{s=localStorage.getItem('balata_psnz')||''}catch(e){}if(s===today())return '';
+ return `<div class="balert"><div><b>📅 عدّى ${n} يوم على شهرك</b><span>من ${esc(dLabel(p.from))}. اقفل الشهر وصفّر الأرباح عشان تتحسب أرباحك صح وتبدأ من جديد.</span></div><div class="row"><button class="btn pri" data-a="gocl">اقفل الشهر</button><button class="btn" data-a="psnz">فكّرني بكرة</button></div></div>`}
+function vReport(){const R=repSel();const pick=repPick(R);if(!R.L)return pick+'<p class="empty">بيجيب الشهر ده…</p>';const st=stats(null,R.L),dt=debtTot();
  const cos=[...new Set([...COS(),...Object.keys(st.co)])];
  const pc=[...new Set([...PCATS(),...Object.keys(st.per)])];
- return `<div class="row" style="justify-content:space-between"><h2 style="margin:0">تقرير ${mLabel(month)}${months[month]?' <span class="tag">مقفول</span>':''}</h2><input type="month" id="fm" value="${esc(month)}" style="width:auto" aria-label="الشهر"></div>
+ return `${pick}
  <h2>الشركات</h2><table><thead><tr><th>الشركة</th><th class="n">دخل</th><th class="n">مصاريف</th><th class="n">ربح</th></tr></thead><tbody>
  ${cos.map(c=>{const x=st.co[c]||{in:0,out:0};const p=x.in-x.out;return `<tr><td>${esc(c)}</td><td class="n">${fmt(x.in)}</td><td class="n">${fmt(x.out)}</td><td class="n ${p<0?'neg':'pos'}">${fmt(p)}</td></tr>`}).join('')}</tbody>
  <tfoot><tr><td>الإجمالي</td><td class="n">${fmt(st.cin)}</td><td class="n">${fmt(st.cout)}</td><td class="n ${st.profit<0?'neg':'pos'}">${fmt(st.profit)}</td></tr></tfoot></table>
@@ -650,11 +668,16 @@ function vReport(){if(!monthTxs(month))return '<h2>تقرير '+mLabel(month)+'<
  <div class="sum"><dl class="kv"><dt>إجمالي أرباح الشركات</dt><dd>${fmt(st.profit)}</dd><dt>− إجمالي المصاريف الشخصية</dt><dd class="neg">${fmt(st.perTot)}</dd><dt><b>إجمالي الأرباح</b></dt><dd class="big ${st.total<0?'neg':'pos'}">${fmt(st.total)} ج</dd></dl></div>
  ${dt.lee||dt.alaya?`<p class="note" style="margin-bottom:4px">ملاحظة (دوس عشان تشوف التفاصيل):</p><div class="row dbt">${dt.lee?`<button class="btn pill pos" data-dl="lee">ليك ${fmt(dt.lee)} برا</button>`:''}${dt.alaya?`<button class="btn pill neg" data-dl="alaya">عليك ${fmt(dt.alaya)}</button>`:''}</div>`:''}
  <p class="note">الكريدت الشهر ده: اتسحب ${fmt(st.cc)} · اتسدّد ${fmt(st.cp)}. التحويلات والسلف والرصيد الافتتاحي مش بيتحسبوا دخل ولا مصروف.</p>
- ${insightsHTML(month)}${goalsHTML()}
+ ${insightsHTML(R.m)}${goalsHTML()}
  <div class="row" style="margin:12px 0"><button class="btn pri" data-a="copyrep">انسخ التقرير كنص</button></div>
- <div class="card endm"><h3>آخر الشهر</h3><p class="note">حط اللي عايزه من الأرباح تحت البلاطة (كله أو جزء)، وبعدين اقفل الشهر.</p>
+ ${R.cur&&!LIM()?`<div class="card endm"><h3>آخر الشهر</h3><p class="note">إنت اللي بتحدد إمتى شهرك يخلص. حط اللي عايزه من الأرباح تحت البلاطة (كله أو جزء)، وبعدين اقفل الشهر: الأرباح هتتصفّر ويبدأ شهر جديد.</p>
+ <label class="f"><span>آخر يوم في الشهر ده</span><input type="date" id="pend" value="${esc(today())}" min="${esc(R.p.from)}" max="${esc(today())}"></label>
  <div class="row"><button class="btn em wide" data-a="xfer" data-from="cur" data-roll="1">حط الأرباح تحت البلاطة</button>
- ${months[month]?`<button class="btn wide" data-a="reopenm">افتح الشهر تاني</button>`:`<button class="btn pri wide" data-a="closem">اقفل ${mLabel(month)} وابدأ ${mLabel(nextMonth(month))}</button>`}</div></div>`}
+ <button class="btn pri wide" data-a="closep">اقفل الشهر وصفّر الأرباح</button></div></div>`:''}${R.last&&!LIM()?`<div class="row" style="margin:12px 0"><button class="btn wide" data-a="reopenp">افتح الشهر ده تاني</button></div>`:''}`}
+function repPick(R){const H=PCY.hist||[];const cp=curPer();
+ return `<div class="row" style="justify-content:space-between;align-items:center;gap:8px"><h2 style="margin:0">تقرير ${esc(R.label)}${R.cal&&months[month]?' <span class="tag">مقفول</span>':''}${!R.cal&&!R.cur?' <span class="tag">مقفول</span>':''}</h2>
+ <select id="fp" style="width:auto" aria-label="الفترة"><option value="cur" ${R.cur?'selected':''}>${esc(perLabel(cp,1))}</option>${H.map((h,i)=>[h,i]).reverse().map(([h,i])=>`<option value="h${i}" ${R.idx===i?'selected':''}>${esc(perLabel(h,0))}</option>`).join('')}<option value="cal" ${R.cal?'selected':''}>شهر في التقويم…</option></select>
+ ${R.cal?`<input type="month" id="fm" value="${esc(month)}" style="width:auto" aria-label="الشهر">`:''}</div>`}
 
 function listEditor(title,items,key,ph){const dis=canEdit?'':'disabled';
  return `<h2>${title}</h2>${items.map(c=>`<div class="set-row"><span>${esc(c)}</span><button class="btn dan" data-rmi="${esc(c)}" data-k="${key}" ${dis}>شيل</button></div>`).join('')}
@@ -1006,7 +1029,7 @@ const DIRTY=new Map();
 document.addEventListener('input',e=>{const t=e.target;if(t&&t.id&&$('#main')&&$('#main').contains(t)&&t.type!=='checkbox'&&t.type!=='file')DIRTY.set(t.id,t.value)},true);
 document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('[data-a],[data-v],[data-tool]'))setTimeout(()=>DIRTY.clear(),0)},true);
 function kbCheck(){if(!isTyping(document.activeElement))document.body.classList.remove('kb')}
-function render(){if(!ok||!cfg)return;hero();proEndedOnce();autoClaim();document.body.classList.toggle('vtools',view==='tools'||view==='prices');setTimeout(kbCheck,0);setTimeout(zkTick,0);
+function render(){if(!ok||!cfg)return;if(pcyLoaded&&!PCY.from&&!LIM()&&dataReady()&&!render.pm){render.pm=1;PCY={from:today().slice(0,7)+'-01',fromAt:0,hist:[]};saveMonths({}).catch(()=>{render.pm=0})}hero();proEndedOnce();autoClaim();try{PRO()&&A.aiWarm&&!RO()&&A.aiWarm()}catch(e){}document.body.classList.toggle('vtools',view==='tools'||view==='prices');setTimeout(kbCheck,0);setTimeout(zkTick,0);
  document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===view));document.querySelectorAll('.hic[data-v]').forEach(b=>b.classList.toggle('on',b.dataset.v===view));
  const fo=document.activeElement?.id,imp=$('#imp')?.value;
  const ab=$('#nav [data-v=admin]');if(ab){ab.hidden=!A.isAdmin;if(A.admin){const nb=A.admin.payments().length+(A.admin.feedback?A.admin.feedback().filter(x=>!x.done).length:0);ab.innerHTML='المشتركين'+(nb?` <span class="nbadge">${nb}</span>`:'')}}
@@ -1234,9 +1257,9 @@ async function doImport(){const raw=$('#imp')?.value||'';let d;try{d=JSON.parse(
   for(const x of (d.debts||[])){const{id,...body}=x;if(id)await A.set('debts/'+id,body)}
   if(d.cfg){const c={...cfg,...d.cfg};c.allowed=[...new Set([...(cfg.allowed||[]),...(d.cfg.allowed||[])].map(lower))];c.admins=cfg.admins||DEFAULT_CFG.admins;await A.set('config/main',c)}
   if(d.learn)await A.set('meta/learn',{map:d.learn});
-  if(d.months)await A.set('meta/months',{closed:d.months});
+  if(d.months||d.cyc)await saveMonths({closed:d.months||months,cyc:d.cyc||PCY});
   toast('اتستورد '+n+' عملية')}catch(e){toast('وقف بعد '+n+' عملية، جرّب تاني')}}
-function reportText(){const st=stats(month);let s='تقرير '+mLabel(month)+'\n\nالشركات:\n';
+function reportText(){const R=repSel();const st=stats(null,R.L||[]);let s='تقرير '+R.label+'\n\nالشركات:\n';
  for(const[c,x]of Object.entries(st.co))s+=c+': دخل '+fmt(x.in)+' | مصاريف '+fmt(x.out)+' | ربح '+fmt(x.in-x.out)+'\n';
  s+='إجمالي أرباح الشركات: '+fmt(st.profit)+'\n\nمصاريفي الشخصية:\n';for(const[k,v]of Object.entries(st.per))s+=k+': '+fmt(v)+'\n';
  s+='إجمالي المصاريف الشخصية: '+fmt(st.perTot)+'\n\nإجمالي الأرباح: '+fmt(st.total)+'\n';const dt=debtTot();if(dt.lee||dt.alaya)s+='\nليك برا: '+fmt(dt.lee)+' | عليك: '+fmt(dt.alaya)+'\n';return s}
@@ -1388,10 +1411,16 @@ document.addEventListener('click',async e=>{const el=e.target.closest('button');
  if(a==='paydebt')return payDebt();
  if(a==='closedebt'){const was=debtOf(D.id)?.closed;try{await A.update('debts/'+D.id,{closed:!was});toast(was?'اتفتحت تاني':'اتقفلت');closeSheet()}catch(e){toast('ما اتحفظش')}return}
  if(a==='deldebt')return delDebt();
- if(a==='closem'){const m=month;try{await A.set('meta/months',{closed:{...months,[m]:true}});month=nextMonth(m);view='home';scrollTo(0,0);render();toast('اتقفل '+mLabel(m)+'، أهلاً بـ '+mLabel(month))}catch(e){toast('ما اتحفظش')}return}
- if(a==='reopenm'){const c={...months};delete c[month];try{await A.set('meta/months',{closed:c});toast('اتفتح')}catch(e){toast('ما اتحفظش')}return}
+ if(a==='closep'){const p=curPer(),t=today();let e=$('#pend')?.value||t;if(e>t)e=t;if(e<p.from)e=p.from;const now=Date.now();
+  const done={from:p.from,fromAt:p.fromAt,to:e,toAt:e===t?now:0},nx=e===t?{from:t,fromAt:now}:{from:addDays(e,1),fromAt:0};
+  try{await saveMonths({cyc:{...PCY,...nx,hist:[...(PCY.hist||[]),done].slice(-36)}});RSEL='cur';view='home';scrollTo(0,0);render();toast('اتقفل الشهر واتصفّرت الأرباح ✓ بالتوفيق في الشهر الجديد')}catch(e){toast('ما اتحفظش')}return}
+ if(a==='reopenp'){const H=[...(PCY.hist||[])];const l=H.pop();if(!l)return;try{await saveMonths({cyc:{...PCY,from:l.from,fromAt:l.fromAt||0,hist:H}});RSEL='cur';render();toast('اتفتح الشهر تاني')}catch(e){toast('ما اتحفظش')}return}
+ if(a==='gocl'){RSEL='cur';view='report';render();setTimeout(()=>$('.endm')?.scrollIntoView({behavior:'smooth',block:'center'}),60);return}
+ if(a==='psnz'){try{localStorage.setItem('balata_psnz',today())}catch(e){}return render()}
+ if(a==='closem'){const m=month;try{await saveMonths({closed:{...months,[m]:true}});month=nextMonth(m);view='home';scrollTo(0,0);render();toast('اتقفل '+mLabel(m)+'، أهلاً بـ '+mLabel(month))}catch(e){toast('ما اتحفظش')}return}
+ if(a==='reopenm'){const c={...months};delete c[month];try{await saveMonths({closed:c});toast('اتفتح')}catch(e){toast('ما اتحفظش')}return}
  if(a==='copyrep')return copyText(reportText());
- if(a==='export'){let all=txs;try{all=await A.query('tx',[])}catch(e){}const j=JSON.stringify({v:2,exported:new Date().toISOString(),cfg,learn,months,tx:all,debts});const ta=$('#exp');if(ta){ta.hidden=false;ta.value=j}return copyText(j,'اتنسخت '+all.length+' عملية')}
+ if(a==='export'){let all=txs;try{all=await A.query('tx',[])}catch(e){}const j=JSON.stringify({v:2,exported:new Date().toISOString(),cfg,learn,months,cyc:PCY,tx:all,debts});const ta=$('#exp');if(ta){ta.hidden=false;ta.value=j}return copyText(j,'اتنسخت '+all.length+' عملية')}
  if(a==='import')return doImport();
  if(a==='signout')return A.signOut&&A.signOut();
  if(a==='genkey'){const k=Array.from(crypto.getRandomValues(new Uint8Array(18)),b=>b.toString(16).padStart(2,'0')).join('');try{await A.set('secret/main',{key:k});toast('اتعمل مفتاح جديد، حدّث MacroDroid بيه')}catch(e){toast('ما اتعملش')}return}
@@ -1454,6 +1483,7 @@ document.addEventListener('change',async e=>{const t=e.target;
  if(t.id==='smsOn')return upd({smsEnabled:t.checked});
  if(t.id==='p2vf')return upd({p2vf:t.value});
  if(t.id==='fm'&&t.value){month=t.value;return render()}
+ if(t.id==='fp'){RSEL=t.value;return render()}
  if(t.id==='fc'){fC=t.value;return render()}
  if(t.matches('#sheet [data-r]')){if(sheetMode==='form')readSheet(F);else if(sheetMode==='debt'||sheetMode==='debtv')readSheet(D);else if(sheetMode==='bill'||sheetMode==='billpay')readBill();paint()}
 });
@@ -1558,8 +1588,8 @@ const pick=a=>a[Math.floor(Math.random()*a.length)];
 function openBot(){if(!ok)return;if(!LIM()&&!proGate('balata'))return;if(RO()){toast('اشتراكك خلص. اشترك عشان تسجّل تاني');payImg=null;return openSheet('sub')}
  try{localStorage.setItem('balata_bot_seen','1')}catch(e){}$('#fabtip')?.remove();
  BOT.on=true;BOT.lis=false;BOT.im='';$('#bot').hidden=false;document.body.classList.add('botopen');requestAnimationFrame(()=>$('#bot').classList.add('on'));
- const n=fName();if(aiCan()&&!aiOn()){if(!BOT.log.length||BOT.log[BOT.log.length-1].b===0||true){BOT.log.push({b:1,text:'',typing:1,ai:1});AI.cur=BOT.log[BOT.log.length-1]}drawBot();aiStart().then(ok=>{if(!ok){BOT.log=BOT.log.filter(x=>!(x.ai&&x.typing));AI.cur=null;if(!BOT.log.length)openGreet();else drawBot();return}
-  /* like a call: the mic opens right away; typing in the box switches to text */if(BOT.on&&HASMICAI()){if(micOK())aiMicOn();else micAsk()}});return 0}
+ const n=fName();if(aiCan()&&!aiOn()){if(!BOT.log.length||BOT.log[BOT.log.length-1].b===0||true){BOT.log.push({b:1,text:'',typing:1,ai:1});AI.cur=BOT.log[BOT.log.length-1]}drawBot();aiPreMic();aiStart().then(ok=>{if(!ok){aiDropPre();BOT.log=BOT.log.filter(x=>!(x.ai&&x.typing));AI.cur=null;if(!BOT.log.length)openGreet();else drawBot();return}
+  /* like a call: the mic opens right away; typing in the box switches to text */if(BOT.on&&HASMICAI())aiMicOn();if(!botP().voice)say(BT('الصوت عندك مقفول 🔇 دوس عليه فوق عشان تسمعني','الصوت مغلق 🔇 اضغط عليه بالأعلى لتسمعني','Sound is off 🔇 tap it at the top to hear me'))});return 0}
  if(!BOT.log.length){if(!n){BOT.st={need:'name'};say(BT('أهلًا! أنا بلاطة، مساعدتك في فلوسك 💚 أناديك بإيه؟','أهلًا! أنا بلاطة، مساعدتك في أموالك 💚 بماذا أناديك؟',"Hi! I'm Balata, your money assistant 💚 What should I call you?"))}
   else openGreet()}
  else drawBot();setTimeout(()=>{if(!('ontouchstart' in window))$('#bin')?.focus()},250)}
@@ -1584,10 +1614,10 @@ function speak(t){const txt=ttsClean(t);if(!txt||!botP().voice||!canVoice())retu
 /* a line from Balata; btns = [[label, action, value]] — shows a quick "typing" beat so it feels alive, not slow */
 function say(text,btns,card){BOT.log.push({b:1,text,btns:btns||null,card:card||null,typing:1});drawBot();setTimeout(()=>{const m=BOT.log[BOT.log.length-1];if(m)m.typing=0;BOT.log.forEach(x=>x.typing=0);drawBot()},260);speak(text)}
 function drawBot(){const el=$('#bot');if(!el||!BOT.on)return;const keep=$('#bin')?.value||'';const hadF=document.activeElement&&document.activeElement.id==='bin';
- el.innerHTML=`<div class="bot-bg" data-ba="hang"></div><div class="bot-p"><div class="bot-h"><div class="bot-av">${tileSVG('mini','b')}</div><div class="bot-ti"><b>${esc(BT('بلاطة','بلاطة','Balata'))}</b><span>${esc(BOT.lis?BT('بتسمعك… اتكلم','تستمع إليك… تحدّث','Listening… go ahead'):BOT.talk?BT('بتتكلم…','تتحدث…','Speaking…'):AI.st==='connecting'?BT('بتتصل…','تتصل…','Connecting…'):BT('مساعدتك في الفلوس','مساعدتك المالية','Your money assistant'))}</span></div>
- <button class="bot-ib" data-ba="voice" aria-label="voice">${botP().voice&&(aiOn()||canVoice())?'🔊':'🔇'}</button><button class="bot-ib" data-ba="manual" aria-label="manual" title="${esc(BT('تسجيل يدوي','تسجيل يدوي','Manual entry'))}">✍️</button><button class="bot-ib" data-ba="hang" aria-label="close">✕</button></div>
+ el.innerHTML=`<div class="bot-bg" data-ba="hang"></div><div class="bot-p"><div class="bot-h"><div class="bot-av">${tileSVG('mini','b')}</div><div class="bot-ti"><b>${esc(BT('بلاطة','بلاطة','Balata'))}</b><span>${esc(BOT.lis?BT('بتسمعك… اتكلم','تستمع إليك… تحدّث','Listening… go ahead'):BOT.talk?BT('بتتكلم…','تتحدث…','Speaking…'):AI.st==='connecting'?BT('بتتصل… ثواني وتسمعك','تتصل… ثوانٍ وتسمعك','Connecting… a few seconds'):BT('مساعدتك في الفلوس','مساعدتك المالية','Your money assistant'))}</span></div>
+ <button class="bot-ib" ${AI.st==='connecting'?'disabled':''} data-ba="voice" aria-label="voice">${botP().voice&&(aiOn()||canVoice())?'🔊':'🔇'}</button><button class="bot-ib" data-ba="manual" aria-label="manual" title="${esc(BT('تسجيل يدوي','تسجيل يدوي','Manual entry'))}">✍️</button><button class="bot-ib" data-ba="hang" aria-label="close">✕</button></div>
  <div class="bot-log" id="blog">${BOT.log.map((m,i)=>m.typing?`<div class="bm bb ty"><i></i><i></i><i></i></div>`:`<div class="bm ${m.b?'bb':'bu'}" data-li="${i}">${esc(m.text)}${m.card?`<div class="bcard">${m.card}</div>`:''}</div>${m.btns&&i===BOT.log.length-1?`<div class="bbtns">${m.btns.map(([l,a,v])=>`<button class="bch ${a==='ok'?'go':''}" data-ba="${esc(a)}" data-bv="${esc(v??'')}">${esc(l)}</button>`).join('')}</div>`:''}`).join('')}${BOT.im?`<div class="bm bu im">${esc(BOT.im)}</div>`:''}</div>
- <div class="bot-in">${HASMIC()||aiOn()?`<button class="bmic ${BOT.lis?'on':''}" data-ba="mic" aria-label="mic"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>`:''}<input id="bin" autocomplete="off" enterkeyhint="send" placeholder="${esc(BOT.st?.need==='name'?BT('اكتب اسمك','اكتب اسمك','Your name'):BT('اكتب لبلاطة… مثلًا: صرفت ٢٠٠ على أكل','اكتب لبلاطة… مثلًا: صرفت ٢٠٠ على طعام','Message Balata… e.g. spent 200 on food'))}"><button class="bsend" data-ba="send" aria-label="send"><svg viewBox="0 0 24 24"><path d="M4 12l16-8-6 16-2.5-6.5z"/></svg></button></div></div>`;
+ <div class="bot-in">${HASMIC()||aiOn()?`<button class="bmic ${BOT.lis?'on':''} ${AI.st==='connecting'?'wait':''}" data-ba="mic" aria-label="mic"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>`:''}<input id="bin" autocomplete="off" enterkeyhint="send" placeholder="${esc(BOT.st?.need==='name'?BT('اكتب اسمك','اكتب اسمك','Your name'):BT('اكتب لبلاطة… مثلًا: صرفت ٢٠٠ على أكل','اكتب لبلاطة… مثلًا: صرفت ٢٠٠ على طعام','Message Balata… e.g. spent 200 on food'))}"><button class="bsend" data-ba="send" aria-label="send"><svg viewBox="0 0 24 24"><path d="M4 12l16-8-6 16-2.5-6.5z"/></svg></button></div></div>`;
  const i=$('#bin');if(i&&keep)i.value=keep;if(i&&hadF)i.focus();const lg=$('#blog');if(lg)lg.scrollTop=lg.scrollHeight;$('#bot').classList.toggle('talk',!!BOT.talk)}
 /* mic: Android app → native speech plugin (shows Android's own «Allow microphone» box); browsers → Web Speech */
 const CAP=()=>window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform();
@@ -1606,7 +1636,7 @@ async function listenNative(P){if(BOT.lis){try{await P.stop()}catch(e){}BOT.lis=
  try{const st=await P.checkPermissions();if(st.speechRecognition!=='granted')return micAsk()}catch(e){}
  try{speechSynthesis.cancel()}catch(e){}talk(false);BOT.lis=true;BOT.im='';drawBot();
  try{const r=await P.start({language:LANG==='en'?'en-US':'ar-EG',maxResults:1,partialResults:false,popup:false});BOT.lis=false;const h=((r&&r.matches)||[])[0]||'';if(h)botUser(h);else drawBot()}catch(e){BOT.lis=false;drawBot()}}
-function listen(){if(aiOn()){if(AI.mic){aiMicOff();return drawBot()}if(!micOK())return micAsk();aiMicOn();return}const P=NSR();if(P)return listenNative(P);if(!SR)return;if(!micOK()&&!BOT.lis)return micAsk();if(BOT.lis){try{rec&&rec.stop()}catch(e){}return}try{speechSynthesis.cancel()}catch(e){}talk(false);
+function listen(){if(aiOn()){if(AI.mic){aiMicOff();return drawBot()}aiMicOn();return}if(aiCan()&&HASMICAI())return aiRecall();const P=NSR();if(P)return listenNative(P);if(!SR)return;if(!micOK()&&!BOT.lis)return micAsk();if(BOT.lis){try{rec&&rec.stop()}catch(e){}return}try{speechSynthesis.cancel()}catch(e){}talk(false);
  let heard='';try{rec=new SR();rec.lang=LANG==='en'?'en-US':'ar-EG';rec.interimResults=true;rec.continuous=false;rec.maxAlternatives=1}catch(e){return say(BT('المايك مش شغال هنا، اكتبلي أحسن','الميكروفون لا يعمل هنا، اكتب لي من فضلك',"The mic doesn't work here, please type"))}
  rec.onresult=e=>{let f='',im='';for(const r of e.results){if(r.isFinal)f+=r[0].transcript;else im+=r[0].transcript}if(f)heard=f;BOT.im=f||im;const lg=$('#blog');if(lg){let x=lg.querySelector('.im');if(!x){x=document.createElement('div');x.className='bm bu im';lg.appendChild(x)}x.textContent=BOT.im;lg.scrollTop=lg.scrollHeight}};
  rec.onerror=e=>{BOT.lis=false;BOT.im='';if(e.error==='not-allowed'||e.error==='service-not-allowed'){try{localStorage.removeItem('balata_mic')}catch(er){}return CAP()?oldApk():micDenied()}drawBot()};
@@ -1635,7 +1665,7 @@ function botUser(text){const tx=String(text||'').trim();if(!tx)return;BOT.log.pu
 function think(tx){const r=parseCmd(tx),t=r.t,st=BOT.st;
  if(st&&st.need==='name'){let n=tx.replace(/^(اسمي|انا اسمي|أنا اسمي|انا|أنا|my name is|i'?m|call me)\s+/i,'').replace(/[.!؟?]+$/,'').trim().split(/\s+/).slice(0,2).join(' ').slice(0,20);
   if(!n||n.length<2)return say(BT('اسمك إيه؟','ما اسمك؟',"What's your name?"));botSet({name:n});BOT.st=null;
-  if(aiCan()){const t={b:1,text:'',typing:1,ai:1};BOT.log.push(t);AI.cur=t;drawBot();aiStart().then(ok=>{if(!ok){BOT.log=BOT.log.filter(x=>x!==t);AI.cur=null;return nameHi(n)}if(BOT.on&&HASMICAI()){if(micOK())aiMicOn();else micAsk()}});return}
+  if(aiCan()){const t={b:1,text:'',typing:1,ai:1};BOT.log.push(t);AI.cur=t;drawBot();aiPreMic();aiStart().then(ok=>{if(!ok){aiDropPre();BOT.log=BOT.log.filter(x=>x!==t);AI.cur=null;return nameHi(n)}if(BOT.on&&HASMICAI())aiMicOn()});return}
   return nameHi(n)}
 function nameHi(n){
   say(BT(`اتشرفت يا ${n} 💚 قولي داخل تعمل إيه وأنا أعمله بدالك. مثلًا: «جالي ٥٠٠ على فودافون كاش من شغلي»`,`تشرفت يا ${n} 💚 أخبرني ماذا تريد وسأقوم به. مثلًا: «وصلني ٥٠٠ على فودافون كاش من عملي»`,`Nice to meet you, ${n} 💚 Tell me what to do, e.g. "got 500 on Vodafone Cash from work"`))}
@@ -1750,10 +1780,10 @@ async function doAdd(){const s=BOT.st;if(!s||s.need!=='add')return;const{kind,na
  BOT.log.push({b:1,text:BT(`ضفت «${name}» ✓`,`أضفت «${name}» ✓`,`Added «${name}» ✓`)});if(d)return step(d);BOT.st=null;say(BT(`ضفت «${name}» ✓ عايز حاجة تانية؟`,`أضفت «${name}» ✓ هل تريد شيئًا آخر؟`,`Added «${name}» ✓ Anything else?`))}
 function answer(r){const t=r.t;if(!dataReady())return say(BT('لسه بحسب فلوسك، ثواني وارجعلي','ما زلت أحسب أموالك، لحظات','Still crunching your numbers, one moment'));
  const m=today().slice(0,7);const big=v=>fmt(v)+BT(' ج',' ج',' EGP');
- if(/(صرفت|مصاريف|مصروفات|مصروف|spent|spend|expenses)/.test(t)){if(LIM())return say(BT('الأرقام دي مش متاحة لحسابك','هذه الأرقام غير متاحة لحسابك','Those numbers aren’t available for your account'));const st=stats(m);const c=r.cat;
+ if(/(صرفت|مصاريف|مصروفات|مصروف|spent|spend|expenses)/.test(t)){if(LIM())return say(BT('الأرقام دي مش متاحة لحسابك','هذه الأرقام غير متاحة لحسابك','Those numbers aren’t available for your account'));const st=stats(null,perTxs(curPer())||[]);const c=r.cat;
   if(c)return say(BT(`صرفت على ${c} الشهر ده ${big(st.per[c]||0)}`,`صرفت على ${c} هذا الشهر ${big(st.per[c]||0)}`,`You spent ${big(st.per[c]||0)} on ${c} this month`));
   return say(BT(`الشهر ده صرفت ${big(st.perTot)} مصاريف شخصية، و${big(st.cout)} مصاريف شغل`,`هذا الشهر صرفت ${big(st.perTot)} مصروفات شخصية، و${big(st.cout)} مصروفات عمل`,`This month you spent ${big(st.perTot)} personally and ${big(st.cout)} on work`))}
- if(/(كسبت|ربح|ارباح|مكسب|دخلي|profit|earn|made)/.test(t)){if(LIM())return say(BT('الأرقام دي مش متاحة لحسابك','هذه الأرقام غير متاحة لحسابك','Those numbers aren’t available for your account'));const st=stats(m);
+ if(/(كسبت|ربح|ارباح|مكسب|دخلي|profit|earn|made)/.test(t)){if(LIM())return say(BT('الأرقام دي مش متاحة لحسابك','هذه الأرقام غير متاحة لحسابك','Those numbers aren’t available for your account'));const st=stats(null,perTxs(curPer())||[]);
   if(r.co){const x=st.co[r.co]||{in:0,out:0};return say(BT(`«${r.co}» الشهر ده: دخل ${big(x.in)}، وربح ${big(x.in-x.out)}`,`«${r.co}» هذا الشهر: دخل ${big(x.in)}، وربح ${big(x.in-x.out)}`,`«${r.co}» this month: income ${big(x.in)}, profit ${big(x.in-x.out)}`))}
   return say(BT(`أرباح الشركات الشهر ده ${big(st.profit)}، وبعد مصاريفك الشخصية فاضل ${big(st.total)}`,`أرباح الشركات هذا الشهر ${big(st.profit)}، وبعد مصروفاتك الشخصية يتبقى ${big(st.total)}`,`Company profit this month is ${big(st.profit)}; after personal spending ${big(st.total)}`))}
  if(LIM())return say(BT('الأرصدة مش متاحة لحسابك','الأرصدة غير متاحة لحسابك','Balances aren’t available for your account'));
@@ -1765,6 +1795,7 @@ function answer(r){const t=r.t;if(!dataReady())return say(BT('لسه بحسب ف
  return say(BT(`معاك حاليًا ${big(c.val)}، وتحت البلاطة ${big(mn.val)}`,`معك حاليًا ${big(c.val)}، وتحت البلاطة ${big(mn.val)}`,`You have ${big(c.val)} on hand and ${big(mn.val)} under the tile`))}
 function botAct(a,v){const st=BOT.st;
  if(a==='send'){const i=$('#bin');const x=i?.value||'';if(i)i.value='';return botUser(x)}
+ if((a==='mic'||a==='voice')&&AI.st==='connecting')return toast(BT('ثانية واحدة، بلاطة بتتصل… المايك والصوت هيشتغلوا لوحدهم','لحظة، بلاطة تتصل… الميكروفون والصوت سيعملان تلقائيًا','One moment, Balata is connecting… mic and sound turn on by themselves'));
  if(a==='mic')return listen();
  if(a==='micperm')return micPerm();
  if(a==='aiok'||a==='aino'){const w=AI.wait;AI.wait=null;const m=BOT.log[BOT.log.length-1];if(m&&m.btns)m.btns=null;drawBot();if(w)w(a==='aiok');return}
@@ -1884,9 +1915,13 @@ function aiCtx(){const L=locs().filter(l=>!l.off);const m=today().slice(0,7);
 بنود المصاريف الشخصية: ${PCATS().join('، ')}
 طريقة الحفظ: ${botP().auto?'سجّلي على طول':'التطبيق هيطلب منه يأكد قبل الحفظ'}
 ${LIM()?'ده فرد في العيلة بصلاحيات محدودة: يسجّل دخل ومصروف بس، ومش بيشوف الأرصدة ولا الأرباح.\n':''}${recent?'آخر كلام في الشات:\n'+recent+'\n':''}رحّبي بيه بجملة واحدة قصيرة واسأليه عايز يعمل إيه.`}
+/* the mic is asked for right in the tap that opens Balata (so the phone's «Allow microphone» box always shows), while the connection is made in parallel */
+function aiPreMic(){if(!HASMICAI()||AI.pre||AI.mic)return;AI.pre=navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true,channelCount:1}}).then(m=>{try{localStorage.setItem('balata_mic','1')}catch(e){}if(!BOT.on){m.getTracks().forEach(t=>t.stop());return null}return m},()=>null)}
+function aiDropPre(){const p=AI.pre;AI.pre=null;if(p)p.then(m=>m&&m.getTracks().forEach(t=>t.stop()))}
+function aiOutCtx(){const ACx=window.AudioContext||window.webkitAudioContext;if(!ACx)return null;if(!AI.out||AI.out.state==='closed'){try{AI.out=new ACx({sampleRate:24000})}catch(e){try{AI.out=new ACx()}catch(er){AI.out=null}}}try{AI.out&&AI.out.state!=='running'&&AI.out.resume()}catch(e){}return AI.out}
 function aiB64(buf){let s='',b=new Uint8Array(buf);for(let i=0;i<b.length;i+=0x8000)s+=String.fromCharCode.apply(null,b.subarray(i,i+0x8000));return btoa(s)}
 function aiStopPlay(){AI.srcs.forEach(x=>{try{x.stop()}catch(e){}});AI.srcs=[];AI.playAt=0;talk(false)}
-function aiPlay(d){if(!botP().voice||!AI.out)return;const bin=atob(d),n=bin.length>>1,f=new Float32Array(n);for(let i=0;i<n;i++){let v=bin.charCodeAt(2*i)|(bin.charCodeAt(2*i+1)<<8);if(v>=32768)v-=65536;f[i]=v/32768}
+function aiPlay(d){if(!botP().voice||!aiOutCtx())return;const bin=atob(d),n=bin.length>>1,f=new Float32Array(n);for(let i=0;i<n;i++){let v=bin.charCodeAt(2*i)|(bin.charCodeAt(2*i+1)<<8);if(v>=32768)v-=65536;f[i]=v/32768}
  const buf=AI.out.createBuffer(1,n,24000);buf.copyToChannel(f,0);const src=AI.out.createBufferSource();src.buffer=buf;src.connect(AI.out.destination);/* small jitter buffer at the start of each reply so the voice doesn't stutter */const t=AI.playAt<AI.out.currentTime+0.02?AI.out.currentTime+0.18:AI.playAt;src.start(t);AI.playAt=t+buf.duration;AI.srcs.push(src);talk(true);
  src.onended=()=>{AI.srcs=AI.srcs.filter(x=>x!==src);if(!AI.srcs.length)talk(false)}}
 const aiSpeaking=()=>AI.out&&AI.playAt>AI.out.currentTime;
@@ -1895,10 +1930,11 @@ function aiLine(who,txt){if(!txt)return;if(who==='b'){if(!AI.cur){AI.cur={b:1,te
  /* only touch the growing bubble, not the whole chat: a full redraw on every word made the voice stutter on slower phones */
  const m=who==='b'?AI.cur:AI.curU,lg=$('#blog');if(!lg||!BOT.on)return;const i=BOT.log.indexOf(m);const el=lg.querySelector('[data-li="'+i+'"]');if(el&&!m.typing){el.firstChild?el.firstChild.nodeValue=m.text:el.textContent=m.text;lg.scrollTop=lg.scrollHeight}else drawBot()}
 async function aiStart(){if(!aiCan()||AI.st==='connecting'||aiOn())return false;AI.st='connecting';drawBot();
- const ACx=window.AudioContext||window.webkitAudioContext;try{AI.out=AI.out||new ACx({sampleRate:24000});AI.out.resume&&AI.out.resume()}catch(e){}
+ aiOutCtx();
  let cfg;try{cfg=await A.aiPass({lang:LANG})}catch(e){AI.st='off';const c=e&&e.code;
   if(c==='limit'){say(BT('خلصت رسايلي بالصوت النهارده 🙈 هكمّل معاك بالكتابة البسيطة لحد بكرة','انتهت محادثاتي الصوتية لليوم 🙈 سأكمل معك بالطريقة البسيطة حتى الغد','I’m out of voice chats for today 🙈 I’ll keep helping in simple mode until tomorrow'))}
-  else if(c!=='expired'&&c!=='verify')AI.down=true;/* not set up yet / offline: use the phone brain this session */
+  else if(c==='timeout'||c==='net')say(BT('النت بطيء شوية ومقدرتش أتصل 🙈 كمّل معايا بالكتابة، أو اقفلني وافتحني تاني','الإنترنت بطيء ولم أستطع الاتصال 🙈 تابع بالكتابة، أو أغلقني وافتحني مجددًا','The internet is slow and I couldn’t connect 🙈 type to me, or close and reopen me'));
+  else if(c!=='expired'&&c!=='verify')AI.down=true;/* not set up yet: use the phone brain this session */
   drawBot();return false}
  return new Promise(res=>{let done=false;const fin=v=>{if(!done){done=true;res(v)}};
   try{AI.ws=new WebSocket(LWS+encodeURIComponent(cfg.token))}catch(e){AI.st='off';AI.down=true;return fin(false)}
@@ -1907,10 +1943,10 @@ async function aiStart(){if(!aiCan()||AI.st==='connecting'||aiOn())return false;
    systemInstruction:{parts:[{text:cfg.system}]},tools:cfg.tools,
    realtimeInputConfig:{automaticActivityDetection:{startOfSpeechSensitivity:'START_SENSITIVITY_LOW',endOfSpeechSensitivity:'END_SENSITIVITY_LOW',prefixPaddingMs:200,silenceDurationMs:900}},
    inputAudioTranscription:{},outputAudioTranscription:{}}}));
-  ws.onclose=e=>{const was=AI.st;aiEnd();if(was==='connecting'){AI.down=true;fin(false)}else if(BOT.on&&e.code!==1000)say(BT('الاتصال وقف، كمّل معايا وأنا هرجع أتصل','انقطع الاتصال، تابع وسأعيد الاتصال','Connection dropped; keep going and I’ll reconnect'))};
+  ws.onclose=e=>{const was=AI.st;aiEnd();if(was==='connecting'){fin(false)}else if(BOT.on&&e.code!==1000)say(BT('الاتصال وقف 🙈 دوس على المايك وأنا أتصل تاني، أو كمّل بالكتابة','انقطع الاتصال 🙈 اضغط على الميكروفون وسأعيد الاتصال، أو تابع بالكتابة','Connection dropped 🙈 tap the mic and I’ll reconnect, or keep typing'))};
   ws.onerror=()=>{};
   ws.onmessage=async ev=>{let m;try{m=JSON.parse(typeof ev.data==='string'?ev.data:await ev.data.text())}catch(e){return}
-   if(m.setupComplete){AI.st='live';drawBot();clearTimeout(AI.timer);if(cfg.maxMs)AI.timer=setTimeout(()=>aiEnd(),cfg.maxMs);
+   if(m.setupComplete){AI.st='live';drawBot();clearTimeout(AI.timer);if(cfg.maxMs)AI.timer=setTimeout(()=>{aiEnd();if(BOT.on)say(BT('خلص وقت المكالمة دي ⏱️ دوس على المايك وأنا أتصل تاني','انتهى وقت هذه المكالمة ⏱️ اضغط على الميكروفون وسأتصل مجددًا','This call’s time is up ⏱️ tap the mic and I’ll reconnect'))},cfg.maxMs);
     ws.send(JSON.stringify({clientContent:{turns:[{role:'user',parts:[{text:aiCtx()}]}],turnComplete:true}}));return fin(true)}
    const sc=m.serverContent;
    if(sc){if(sc.interrupted)aiStopPlay();(sc.modelTurn?.parts||[]).forEach(p=>{if(p.inlineData?.data)aiPlay(p.inlineData.data)});
@@ -1919,14 +1955,18 @@ async function aiStart(){if(!aiCan()||AI.st==='connecting'||aiOn())return false;
    if(m.toolCall){const out=[];for(const c of m.toolCall.functionCalls||[]){let r;try{r=await aiTool(c.name,c.args||{})}catch(e){r={ok:false,error:String(e&&e.message||e)}}out.push({id:c.id,name:c.name,response:r})}
     if(ws.readyState===1)ws.send(JSON.stringify({toolResponse:{functionResponses:out}}))}
    if(m.goAway){}};
-  setTimeout(()=>{if(AI.st==='connecting'){try{ws.close()}catch(e){}AI.st='off';AI.down=true;fin(false)}},9000)})}
-function aiEnd(){clearTimeout(AI.timer);aiMicOff();try{AI.ws&&AI.ws.readyState<2&&AI.ws.close(1000)}catch(e){}AI.ws=null;AI.st='off';AI.cur=null;AI.curU=null;aiStopPlay();if(AI.wait){AI.wait(false);AI.wait=null}drawBot()}
+  setTimeout(()=>{if(AI.st==='connecting'&&AI.ws===ws){ws.onclose=null;try{ws.close()}catch(e){}AI.ws=null;AI.st='off';say(BT('الاتصال أخد وقت أطول من العادي 🙈 اقفلني وافتحني تاني، أو كمّل بالكتابة','استغرق الاتصال وقتًا أطول من المعتاد 🙈 أغلقني وافتحني مجددًا، أو تابع بالكتابة','Connecting took too long 🙈 close and reopen me, or keep typing'));fin(false)}},15000)})}
+/* mic tapped after a call ended or dropped: call again instead of falling back to the phone's basic listening */
+function aiRecall(){if(AI.st==='connecting')return;const t={b:1,text:'',typing:1,ai:1};BOT.log.push(t);AI.cur=t;drawBot();aiPreMic();aiStart().then(ok=>{if(!ok){aiDropPre();BOT.log=BOT.log.filter(x=>x!==t);AI.cur=null;drawBot();return}if(BOT.on&&HASMICAI())aiMicOn()})}
+function aiEnd(){clearTimeout(AI.timer);aiDropPre();aiMicOff();try{AI.ws&&AI.ws.readyState<2&&AI.ws.close(1000)}catch(e){}AI.ws=null;AI.st='off';AI.cur=null;AI.curU=null;aiStopPlay();if(AI.wait){AI.wait(false);AI.wait=null}drawBot()}
 function aiSend(text){if(!aiOn())return false;AI.cur=null;AI.curU=null;try{AI.ws.send(JSON.stringify({clientContent:{turns:[{role:'user',parts:[{text}]}],turnComplete:true}}));return true}catch(e){return false}}
 /* mic: stream while on; quiet room noise is sent as silence so far voices / TV don't start a turn */
 async function aiMicOn(){if(!aiOn())return false;try{speechSynthesis.cancel()}catch(e){}
- try{AI.mic=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true,channelCount:1}})}catch(e){try{localStorage.removeItem('balata_mic')}catch(er){}CAP()?oldApk():micDenied();return false}
+ const pq=AI.pre;AI.pre=null;let m=pq?await pq:null;if(m&&!m.getAudioTracks().some(t=>t.readyState==='live'))m=null;
+ try{AI.mic=m||await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true,channelCount:1}})}catch(e){try{localStorage.removeItem('balata_mic')}catch(er){}CAP()?oldApk():micDenied();return false}
+ if(!aiOn()){AI.mic.getTracks().forEach(t=>t.stop());AI.mic=null;return false}
  try{localStorage.setItem('balata_mic','1')}catch(e){}
- const ACx=window.AudioContext||window.webkitAudioContext;AI.inc=new ACx({sampleRate:16000});const src=AI.inc.createMediaStreamSource(AI.mic);AI.proc=AI.inc.createScriptProcessor(2048,1,1);src.connect(AI.proc);AI.proc.connect(AI.inc.destination);
+ const ACx=window.AudioContext||window.webkitAudioContext;AI.inc=new ACx({sampleRate:16000});try{AI.inc.resume()}catch(e){}const src=AI.inc.createMediaStreamSource(AI.mic);AI.proc=AI.inc.createScriptProcessor(2048,1,1);src.connect(AI.proc);AI.proc.connect(AI.inc.destination);
  /* echo guard: while Balata talks (and a beat after) the mic sends silence, so she never hears herself through the speaker.
     noise guard: a sound must stay above the room's noise for ~0.4s before it counts as speech (whispers, TV, people around are dropped);
     the frames just before that are kept so the first word isn't cut. */
@@ -1974,10 +2014,10 @@ async function aiTool(name,a){
   try{if(op.add){const tt=findTx(op.add);await A.del('tx/'+op.add);if(tt)await adjustBase(tt,null);BOT.last=BOT.last.filter(x=>x!==op.add)}else await op.fn();drawBot();return{ok:true,undone:op.label||'last change'}}catch(e){BOT.ops.push(op);return{ok:false,error:'failed'}}}
  if(name==='get_numbers'){if(!dataReady())return{ok:false,error:'still_loading_try_again'};const tp=a.topic,m=/^\d{4}-\d{2}$/.test(a.month||'')?a.month:today().slice(0,7);
   if(LIM()&&tp!=='category')return{ok:false,error:'not_available_for_this_member'};
-  if(tp==='month'||tp==='category'||tp==='company'){const L=monthTxs(m);if(L===null)return{ok:false,error:'loading_that_month_try_again'};const st=stats(m);
+  if(tp==='month'||tp==='category'||tp==='company'){const own=!/^\d{4}-\d{2}$/.test(a.month||'');const L=own?perTxs(curPer()):monthTxs(m);if(L===null)return{ok:false,error:'loading_that_month_try_again'};const st=stats(null,L);if(own)a.__p=curPer().from;
    if(tp==='category'){const c=a.name?botList(nm(a.name),PCATS(),catX):null;return c?{ok:true,month:m,category:c,spent:st.per[c]||0}:{ok:true,month:m,by_category:st.per,total_personal:st.perTot}}
    if(tp==='company'){const c=a.name?botList(nm(a.name),COS(),coX):null;const pick=c?{[c]:st.co[c]||{in:0,out:0}}:st.co;return{ok:true,month:m,companies:Object.fromEntries(Object.entries(pick).map(([k,x])=>[k,{income:x.in,expenses:x.out,profit:x.in-x.out}]))}}
-   return{ok:true,month:m,companies_profit:st.profit,company_expenses:st.cout,personal_expenses:st.perTot,net_after_personal:st.total,credit_card_spent:st.cc}}
+   return{ok:true,month:a.__p?'since '+a.__p+' (their own month, until they close it)':m,companies_profit:st.profit,company_expenses:st.cout,personal_expenses:st.perTot,net_after_personal:st.total,credit_card_spent:st.cc}}
   const{b,cr}=bal();
   if(tp==='place'){const id=aiPlace(a.name,true);if(!id||id==='MAIN')return{ok:false,error:'unknown_place',options:locs().map(l=>l.name)};if(id==='credit')return{ok:true,credit_card_owed:cr};return{ok:true,place:lName(id),with_me:b[K('cur',id)]||0,under_the_tile:b[K('main',id)]||0,unit:uk(id)}}
   if(tp==='debts'){const dt=debtTot();return{ok:true,owed_to_me:dt.lee,i_owe:dt.alaya,credit_card_owed:cr}}
@@ -2337,6 +2377,7 @@ const CUSTOMER_CFG={companies:['شغلي'],personalCats:['أكل','شرب','عل
 const ms=x=>x==null?0:typeof x==='number'?x:typeof x.toMillis==='function'?x.toMillis():0;
 const addMonths=(t,m)=>{const d=new Date(t);d.setMonth(d.getMonth()+m);return d.getTime()};
 const C={...(window.FIREBASE_CONFIG||{})};
+const AIURL=()=>'https://europe-west1-'+C.projectId+'.cloudfunctions.net/balataAI';let AIW=0;
 if(!C.apiKey||String(C.apiKey).startsWith('PASTE')){gate('لسه محتاج تحط إعدادات Firebase في ملف firebase-config.js')}
 else{
  const h=location.hostname;if(/\.(web\.app|firebaseapp\.com)$/.test(h))C.authDomain=h;
@@ -2496,8 +2537,11 @@ else{
    submitPayment:(img,plan)=>addDoc(collection(fs,'payments'),{uid,wid,email,img,plan:['m','y','l'].includes(plan)?plan:'y',status:'pending',createdAt:serverTimestamp()}),
    admin,wid,
    /* Balata AI: a short-lived pass from our own server function; the Gemini key never reaches the phone */
-   aiPass:async o=>{const t=await auth.currentUser.getIdToken();const r=await fetch('https://europe-west1-'+C.projectId+'.cloudfunctions.net/balataAI',{method:'POST',headers:{'content-type':'application/json',authorization:'Bearer '+t},body:JSON.stringify({wid,...(o||{})})});
+   aiPass:async o=>{const t=await auth.currentUser.getIdToken();const ac=new AbortController();const to=setTimeout(()=>ac.abort(),20000);let r;
+    try{r=await fetch(AIURL(),{method:'POST',signal:ac.signal,headers:{'content-type':'application/json',authorization:'Bearer '+t},body:JSON.stringify({wid,...(o||{})})})}catch(e){throw Object.assign(new Error('net'),{code:ac.signal.aborted?'timeout':'net'})}finally{clearTimeout(to)}
     let j={};try{j=await r.json()}catch(e){}if(!r.ok)throw Object.assign(new Error(j.error||('http '+r.status)),{code:j.error||'http',status:r.status});return j},
+   /* wakes the server up before the person taps Balata, so the first connection isn't slow (a sleeping server takes ~10s to start) */
+   aiWarm:()=>{const n=Date.now();if(n-AIW<8*60e3)return;AIW=n;try{fetch(AIURL(),{method:'POST',headers:{'content-type':'text/plain'},body:'{"warm":1}'}).catch(()=>{})}catch(e){}},
    watchDoc:(p,cb,er)=>onSnapshot(doc(fs,P(p)),s=>cb(s.exists()?s.data():null),er),
    watchCol:(p,cb,er)=>onSnapshot(collection(fs,P(p)),s=>cb(s.docs.map(d=>({id:d.id,...d.data()})),s.metadata.fromCache),er),
    watchQuery:(c,conds,cb,er)=>onSnapshot(query(collection(fs,P(c)),...conds.map(([f,o,v])=>where(f,o,v))),s=>cb(s.docs.map(d=>({id:d.id,...d.data()})),s.metadata.fromCache),er),
