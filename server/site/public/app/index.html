@@ -363,7 +363,7 @@ const PER='__per',OPEN='__open',NEW='__new';
 const DEFAULT_CFG={companies:['Pensell','Mediabuing','Freelancing','Alezz','تصوير'],personalCats:['أكل','شرب','علاج','مواصلات','إيجار','أقساط','جمعية'],locs:[{id:'cash',name:'كاش',unit:'egp'},{id:'vf_ahmed',name:'فودافون كاش أحمد',unit:'egp'},{id:'vf_esraa',name:'فودافون كاش إسراء',unit:'egp'},{id:'ip_qnb',name:'إنستاباي البنك القطري',unit:'egp'},{id:'ip_cib',name:'إنستاباي CIB',unit:'egp'},{id:'gold',name:'سبايك دهب',unit:'g'}],allowed:['__OWNER_EMAIL__'],admins:['__OWNER_EMAIL__'],goldPrice:0,p2vf:'vf_esraa'};
 let A=null,cfg=null,txs=[],base=undefined,old={},txUnsub=null,txFrom=null,rolled=false,txReady=false,debts=[],months={},PCY={},pcyLoaded=false,RSEL='cur',learn={},inbox=[],secret=null,myId=null,canEdit=false,ok=false,started=false,syncing=false,synced=false,lastSync='';
 let txSeen=false,debtsReady=false,billsReady=false;
-const APPV='49';
+const APPV='50';
 /* self-update: if the server has a newer build than this screen, drop every cache and reload once (Android WebView keeps old copies) */
 async function verCheck(){try{const r=await fetch('/version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();if(!j.v||String(j.v)===APPV)return;
  const k='balata_upd_'+j.v;if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,'1');
@@ -634,6 +634,7 @@ function vHome(){if(LIM())return vHomeLim();const{cr}=bal();const rec=[...txs].s
  <div class="wals">${safeCard('cur')}</div>
  <div class="g2 dsums">${debtSum('lee')}${debtSum('alaya')}</div>
  <div class="credit"><div><div>الكريدت: المبلغ اللي عليك</div><div class="n">${fmt(Math.max(cr,0))} ج</div></div><div class="row"><button class="btn" data-a="adj" data-s="credit">✏️ عدّل</button><button class="btn pri" data-a="pay">سدّد</button></div></div>
+ ${worth()}
  <div class="wals">${safeCard('main')}</div>
  <div><div class="row" style="justify-content:space-between;align-items:center"><h2>آخر العمليات</h2><button class="btn" data-v="list">كل العمليات</button></div><div class="list">${rec.map(txRow).join('')||'<p class="empty">لسه مفيش عمليات. ابدأ بـ «فلوس دخلت» وسجّل رصيدك الحالي كـ «رصيد أول المدة».</p>'}</div></div></div>`}
 
