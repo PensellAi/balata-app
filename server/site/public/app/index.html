@@ -356,14 +356,14 @@ const LOC=LANG==='en'?'en-GB':'ar-EG';
 const fmt=n=>(Math.round((+n||0)*100)/100).toLocaleString('en-US',{maximumFractionDigits:2});
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
 const toDay=iso=>{const d=new Date(iso);return isNaN(d)?today():d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
-const normD=v=>{v=String(v||'').trim();if(/^\d{4}-\d{2}-\d{2}$/.test(v))return v;let m=v.match(/^(\d{4})[-\/.](\d{1,2})[-\/.](\d{1,2})/);if(m)return m[1]+'-'+m[2].padStart(2,'0')+'-'+m[3].padStart(2,'0');m=v.match(/^(\d{1,2})[-\/.](\d{1,2})[-\/.](\d{2,4})/);if(m){const y=m[3].length===2?'20'+m[3]:m[3];return y+'-'+m[2].padStart(2,'0')+'-'+m[1].padStart(2,'0')}return today()};
+const normD=v=>{v=String(v||'').trim();if(/^\d{4}-\d{2}-\d{2}$/.test(v))return v;let m=v.match(/^(\d{4})[-\/.](\d{1,2})[-\/.](\d{1,2})/);if(m)return m[1]+'-'+m[2].padStart(2,'0')+'-'+m[3].padStart(2,'0');m=v.match(/^(\d{1,2})[-\/.](\d{1,2})[-\/.](\d{2,4})/);if(m){const y=m[3].length===2?'20'+m[3]:m[3];const r=y+'-'+m[2].padStart(2,'0')+'-'+m[1].padStart(2,'0');if(m[3].length===2){const T=today(),ok=x=>x<=T&&x>=addDays(T,-62);if(!ok(r)){const a='20'+m[1].padStart(2,'0')+'-'+m[2].padStart(2,'0')+'-'+m[3];return ok(a)?a:T}}return r}return today()};
 const lower=x=>String(x||'').trim().toLowerCase();
 const SAFES={cur:'فلوس معايا حاليًا',main:'تحت البلاطة'};
 const PER='__per',OPEN='__open',NEW='__new';
 const DEFAULT_CFG={companies:['Pensell','Mediabuing','Freelancing','Alezz','تصوير'],personalCats:['أكل','شرب','علاج','مواصلات','إيجار','أقساط','جمعية'],locs:[{id:'cash',name:'كاش',unit:'egp'},{id:'vf_ahmed',name:'فودافون كاش أحمد',unit:'egp'},{id:'vf_esraa',name:'فودافون كاش إسراء',unit:'egp'},{id:'ip_qnb',name:'إنستاباي البنك القطري',unit:'egp'},{id:'ip_cib',name:'إنستاباي CIB',unit:'egp'},{id:'gold',name:'سبايك دهب',unit:'g'}],allowed:['__OWNER_EMAIL__'],admins:['__OWNER_EMAIL__'],goldPrice:0,p2vf:'vf_esraa'};
 let A=null,cfg=null,txs=[],base=undefined,old={},txUnsub=null,txFrom=null,rolled=false,txReady=false,debts=[],months={},PCY={},pcyLoaded=false,RSEL='cur',learn={},inbox=[],secret=null,myId=null,canEdit=false,ok=false,started=false,syncing=false,synced=false,lastSync='';
 let txSeen=false,debtsReady=false,billsReady=false;
-const APPV='50';
+const APPV='51';
 /* self-update: if the server has a newer build than this screen, drop every cache and reload once (Android WebView keeps old copies) */
 async function verCheck(){try{const r=await fetch('/version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();if(!j.v||String(j.v)===APPV)return;
  const k='balata_upd_'+j.v;if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,'1');
@@ -1243,7 +1243,9 @@ function parseSms(raw){const s=String(raw).replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦
  if(!party||party.length<2){const ph=s.match(/01[0125]\d{8}/);party=ph?ph[0]:''}
  let date='';const now=new Date();const mk=(y,mo,d)=>{if(mo<1||mo>12||d<1||d>31)return '';return y+'-'+String(mo).padStart(2,'0')+'-'+String(d).padStart(2,'0')};
  const d3=s.match(/(?<![\d:])(\d{1,2})[-/](\d{1,2})[-/](\d{2,4})(?![\d:])/);
- if(d3){let y=+d3[3];if(y<100)y+=2000;date=mk(y,+d3[2],+d3[1])}
+ if(d3){const T=today(),ok=x=>x&&x<=T&&x>=addDays(T,-62);let y=+d3[3];if(y<100)y+=2000;date=mk(y,+d3[2],+d3[1]);
+  /* some banks write yy-mm-dd (26-12-16 = 16 Dec 2026): if the day-first reading is far off, try that, else use today */
+  if(!ok(date)&&+d3[3]<100){const alt=mk(2000+(+d3[1]),+d3[2],+d3[3]);date=ok(alt)?alt:''}else if(!ok(date))date=''}
  else{const d2=s.match(/\bon\s+(\d{1,2})\/(\d{1,2})\b/i);if(d2){let y=now.getFullYear();if(+d2[2]>now.getMonth()+1)y--;date=mk(y,+d2[2],+d2[1])}}
  return{type,amt,loc,party,credit,fee,date,ignore,p2}}
 function openInbox(id){const i=inbox.find(x=>x.id===id);if(!i)return;const res=parsedIn(i);P={text:i.text||'',inboxId:id,date:res.date||i.date||today(),res};openSheet('paste')}
