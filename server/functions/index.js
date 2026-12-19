@@ -121,12 +121,19 @@ exports.balataAI=onRequest({region:'europe-west1',secrets:[KEY],cors:ORIGINS,mem
   const shards=[...Array(SHARDS).keys()].map(i=>db.doc('aiUse/'+D+'/s/'+i));
   /* the day's total is read outside the transaction (a few seconds stale is fine for a cap of 1500),
      so the transaction locks only this person's own doc and nobody waits for anybody else */
-  const all=isAdmin?0:(await withTimeout(db.getAll(...shards),5000)).reduce((a,x)=>a+(x.exists?(x.data().n||0):0),0);
+  /* money brake: a monthly ceiling on voice calls for everyone together (owner sets it in public/settings.aiMonthCap).
+     Once it's reached nobody gets a call until the owner raises it. */
+  const M=D.slice(0,7),capM=typeof P.aiMonthCap==='number'&&P.aiMonthCap>=0?P.aiMonthCap:200;
+  const mShards=[...Array(SHARDS).keys()].map(i=>db.doc('aiUseM/'+M+'/s/'+i));
+  const sum=l=>l.reduce((a,x)=>a+(x.exists?(x.data().n||0):0),0);
+  let all=0,month=0;if(!isAdmin){const g=await withTimeout(db.getAll(...shards,...mShards),5000);all=sum(g.slice(0,SHARDS));month=sum(g.slice(SHARDS))}
+  if(!isAdmin&&month>=capM)return res.status(429).json({error:'cap'});
   const left=await withTimeout(db.runTransaction(async t=>{const m=await t.get(mineRef);
    const mine=m.exists?(m.data().n||0):0;
    if(!isAdmin&&(mine>=LIMIT[plan]||all>=LIMIT.all))return -1;
    t.set(mineRef,{n:mine+1,exp},{merge:true});return LIMIT[plan]-mine-1}),8000);
-  if(left>=0)shards[Math.floor(Math.random()*SHARDS)].set({n:FieldValue.increment(1),exp},{merge:true}).catch(()=>{});
+  if(left>=0){const r=Math.floor(Math.random()*SHARDS);shards[r].set({n:FieldValue.increment(1),exp},{merge:true}).catch(()=>{});
+   if(!isAdmin)mShards[r].set({n:FieldValue.increment(1),exp:Timestamp.fromMillis(now+70*864e5)},{merge:true}).catch(()=>{})}
   if(left<0)return res.status(429).json({error:'limit',plan});
   const model=await mP;
   const lang=['eg','ar','en'].includes(b.lang)?b.lang:'eg';const system=SYS[lang]+RULES,maxMs=plan==='sub'?15*60e3:6*60e3;

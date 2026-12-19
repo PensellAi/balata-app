@@ -44,6 +44,11 @@ service cloud.firestore {
     function okPromo(t) { return (t == 'm' && okUntil(31)) || (t == 'y' && okUntil(366)) || (t == 'l' && okUntil(36500)); }
 
     // السعر ولينك الدفع: الكل يقرا، المدير بس يكتب
+    // عدّاد مكالمات بلاطة الصوتية في الشهر: المدير بس يشوفه، والسيرفر بس يكتبه
+    match /aiUseM/{m}/s/{i} {
+      allow read: if admin();
+    }
+
     match /public/{d} {
       allow read: if true;
       allow write: if admin();
