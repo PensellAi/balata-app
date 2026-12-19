@@ -1,0 +1,11 @@
+{
+  "indexes": [],
+  "fieldOverrides": [
+    {"collectionGroup": "payments", "fieldPath": "img", "indexes": []},
+    {"collectionGroup": "tx", "fieldPath": "sms", "indexes": []},
+    {"collectionGroup": "tx", "fieldPath": "note", "indexes": []},
+    {"collectionGroup": "inbox", "fieldPath": "text", "indexes": []},
+    {"collectionGroup": "errors", "fieldPath": "stack", "indexes": []},
+    {"collectionGroup": "config", "fieldPath": "profile.logo", "indexes": []}
+  ]
+}

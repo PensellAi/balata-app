@@ -28,6 +28,15 @@
      ]
     },
     {
+     "source": "**/*.@(png|jpg|jpeg|webp|svg|ico|woff2)",
+     "headers": [
+      {
+       "key": "Cache-Control",
+       "value": "public, max-age=604800"
+      }
+     ]
+    },
+    {
      "source": "/.well-known/assetlinks.json",
      "headers": [
       {
@@ -94,6 +103,15 @@
      ]
     },
     {
+     "source": "**/*.@(png|jpg|jpeg|webp|svg|ico|woff2)",
+     "headers": [
+      {
+       "key": "Cache-Control",
+       "value": "public, max-age=604800"
+      }
+     ]
+    },
+    {
      "source": "/.well-known/assetlinks.json",
      "headers": [
       {
@@ -134,6 +152,7 @@
   }
  ],
  "firestore": {
-  "rules": "firestore.rules"
+  "rules": "firestore.rules",
+  "indexes": "firestore.indexes.json"
  }
 }

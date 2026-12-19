@@ -3,16 +3,21 @@
    Nothing the person says is stored here: only a count of sessions per day, for the limits. */
 const {onRequest}=require('firebase-functions/v2/https');
 const {defineSecret}=require('firebase-functions/params');
-const {initializeApp}=require('firebase-admin/app');const {getFirestore}=require('firebase-admin/firestore');const {getAuth}=require('firebase-admin/auth');
+const {initializeApp}=require('firebase-admin/app');const {getFirestore,FieldValue,Timestamp}=require('firebase-admin/firestore');const {getAuth}=require('firebase-admin/auth');
 const {GoogleGenAI}=require('@google/genai');
 initializeApp();
 const db=getFirestore();
 const KEY=defineSecret('GEMINI_KEY');
 const OWNER=(process.env.BALATA_OWNER||'').toLowerCase();
-const LIMIT={sub:40,trial:6,all:1500};
+const LIMIT={sub:40,trial:6,all:1500};const SHARDS=10;
+/* every call to another service has a time limit, and a failed call to Google is tried once more */
+const withTimeout=(p,ms)=>Promise.race([p,new Promise((_,j)=>setTimeout(()=>j(Object.assign(new Error('timeout'),{code:'timeout'})),ms))]);
+async function retry(f,n=2){let e;for(let i=0;i<n;i++){try{return await f()}catch(x){e=x;const c=+(x&&(x.status||x.code))||0;if(c&&c<500&&c!==429)break;await new Promise(r=>setTimeout(r,400*(i+1)))}}throw e}
 const VOICES=['Kore','Aoede','Leda','Zephyr','Callirrhoe','Despina'];
 const ORIGINS=[/^https:\/\/balata-app\.web\.app$/,/^https:\/\/(my-money-1a67e|balata-app)\.(web\.app|firebaseapp\.com)$/,/^capacitor:\/\/localhost$/,/^https?:\/\/localhost(:\d+)?$/];
 let MODEL=null,MODEL_AT=0;
+/* app-wide settings change rarely: read them at most once a minute per server */
+let PUB=null,PUB_AT=0;async function pubSettings(){if(PUB&&Date.now()-PUB_AT<60e3)return PUB;const s=await db.doc('public/settings').get();PUB=s.exists?s.data():{};PUB_AT=Date.now();return PUB}
 
 /* newest Gemini model that can hold a live voice conversation */
 /* never makes the person wait: a known good model answers right away and the newest one is looked up in the background */
@@ -43,6 +48,7 @@ Rules:
 - If asked who you are: you are Balata, the app's assistant. Don't mention Google or Gemini.
 - Stay on money and the app; for anything else, answer in one friendly line and bring it back.
 - After a successful record, confirm in ONE short sentence (amount, what, where). If the tool returned extra info (new balance, month total), mention it briefly.
+- They have a calendar of appointments (مهامك). For any question about their time («أنا فاضي بكرة امتى؟», «عندي مواعيد إيه؟») call get_schedule and answer only from it, with times in 12-hour Egyptian style (٣ العصر). To book something call add_appointment; if it clashes, offer the free times it returns.
 - Keep every reply under about 25 words unless they ask for detail.`;
 const TOOLS=[{functionDeclarations:[
  {name:'record_transaction',description:'Record money in, money out, or a transfer between two of the person\'s own places (or to/from «تحت البلاطة», their savings).',parameters:{type:'OBJECT',properties:{
@@ -50,6 +56,9 @@ const TOOLS=[{functionDeclarations:[
   to_place:{type:'STRING',description:'For transfers: target place, or «تحت البلاطة» for savings.'},company:{type:'STRING',description:'For in: the company/source. For out: only if it is a work expense.'},
   category:{type:'STRING',description:'For personal out: spending category.'},person:{type:'STRING',description:'Who paid them / whom they paid, if said.'},
   date:{type:'STRING',description:'Leave empty for today (almost always). Only if they clearly said another day like yesterday: YYYY-MM-DD computed from the today date given in the first message (same year).'},note:{type:'STRING'}},required:['kind','amount']}},
+ {name:'get_schedule',description:'Their appointments/tasks calendar (shoots, deliveries, lessons, doctor…) and free time. Use for «فاضي امتى بكرة؟», «عندي إيه النهارده؟». Free time is counted 08:00-23:00.',parameters:{type:'OBJECT',properties:{date:{type:'STRING',description:'First day YYYY-MM-DD, default today. Tomorrow = today + 1 day (today is in the first message).'},days:{type:'NUMBER',description:'How many days from that date, 1-14 (default 1).'}}}},
+ {name:'add_appointment',description:'Add an appointment to their calendar. Refuses if it overlaps another one and returns free times that day.',parameters:{type:'OBJECT',properties:{title:{type:'STRING'},date:{type:'STRING',description:'YYYY-MM-DD'},time:{type:'STRING',description:'24h HH:MM'},duration_minutes:{type:'NUMBER'},money:{type:'STRING',enum:['none','in','out'],description:'in: they will be paid for it (becomes money owed to them when done). out: they will pay someone.'},amount:{type:'NUMBER'},person:{type:'STRING',description:'Who pays them (in) or whom they pay (out).'},place:{type:'STRING',description:'For out: which of their places they pay from.'},company:{type:'STRING',description:'For in: which company.'},note:{type:'STRING'}},required:['title','date','time','duration_minutes']}},
+ {name:'finish_appointment',description:'Mark an appointment done (moves its money) or cancelled. Get the id from get_schedule.',parameters:{type:'OBJECT',properties:{id:{type:'STRING'},action:{type:'STRING',enum:['done','cancel']}},required:['id','action']}},
  {name:'undo_last',description:'Undo the last transaction recorded in this chat.',parameters:{type:'OBJECT',properties:{}}},
  {name:'get_numbers',description:'Get real numbers from their data.',parameters:{type:'OBJECT',properties:{
   topic:{type:'STRING',enum:['balances','place','month','category','company','debts','goals']},name:{type:'STRING',description:'Place, category or company name when relevant.'},month:{type:'STRING',description:'YYYY-MM, default current month.'}},required:['topic']}},
@@ -84,8 +93,11 @@ exports._tokenConfig=tokenConfig;exports._ORIGINS=ORIGINS;
 const day=()=>new Intl.DateTimeFormat('en-CA',{timeZone:'Africa/Cairo'}).format(new Date());
 const ms=x=>x&&x.toMillis?x.toMillis():+x||0;
 
-exports.balataAI=onRequest({region:'europe-west1',secrets:[KEY],cors:ORIGINS,memory:'512MiB',cpu:1,timeoutSeconds:30,maxInstances:10},async(req,res)=>{
+exports.balataAI=onRequest({region:'europe-west1',secrets:[KEY],cors:ORIGINS,memory:'512MiB',cpu:1,timeoutSeconds:30,maxInstances:30,concurrency:80},async(req,res)=>{
  try{
+  /* health check: GET https://europe-west1-my-money-1a67e.cloudfunctions.net/balataAI?health=1 */
+  if(req.method==='GET'&&'health' in (req.query||{})){const t0=Date.now();let fsOk=true;try{await withTimeout(pubSettings(),5000)}catch(e){fsOk=false}
+   return res.status(fsOk?200:503).set('cache-control','no-store').json({ok:fsOk,firestore:fsOk?'ok':'down',ms:Date.now()-t0,model:MODEL||DEF_MODEL,time:new Date().toISOString()})}
   if(req.method!=='POST')return res.status(405).json({error:'method'});
   if(String(req.rawBody||'').startsWith('{"warm"')||(req.body&&req.body.warm)){if(!MODEL&&!MODEL_P)modelNow(new GoogleGenAI({apiKey:KEY.value(),httpOptions:{apiVersion:'v1alpha'}}));return res.status(204).end()}
   const h=req.get('authorization')||'';const idt=h.startsWith('Bearer ')?h.slice(7):'';if(!idt)return res.status(401).json({error:'auth'});
@@ -94,21 +106,27 @@ exports.balataAI=onRequest({region:'europe-west1',secrets:[KEY],cors:ORIGINS,mem
   if(!email||(pwOnly&&!u.email_verified))return res.status(403).json({error:'verify'});
   const b=req.body||{};const wid=String(b.wid||'');if(!/^[A-Za-z0-9_-]{6,64}$/.test(wid))return res.status(400).json({error:'wid'});
   const ai=new GoogleGenAI({apiKey:KEY.value(),httpOptions:{apiVersion:'v1alpha'}});const mP=modelNow(ai);
-  const[acc,pubS]=await Promise.all([db.doc('accounts/'+wid).get(),db.doc('public/settings').get()]);if(!acc.exists)return res.status(403).json({error:'account'});const A=acc.data();
+  const[acc,P]=await withTimeout(Promise.all([db.doc('accounts/'+wid).get(),pubSettings()]),8000);if(!acc.exists)return res.status(403).json({error:'account'});const A=acc.data();
   const members=(A.members||[]).map(x=>String(x).toLowerCase());const isAdmin=OWNER&&email===OWNER;
   if(!members.includes(email)&&!isAdmin)return res.status(403).json({error:'account'});
   const now=Date.now();const plan=isAdmin||ms(A.paidUntil)>now?'sub':ms(A.trialEnds)>now?'trial':null;if(!plan)return res.status(403).json({error:'expired'});
-  const P=pubS.exists?pubS.data():{};
   if(P.aiOff&&!isAdmin)return res.status(503).json({error:'off'});
   let voice=VOICES.includes(P.aiVoice)?P.aiVoice:'Kore';
   if(b.sample){if(!isAdmin||!VOICES.includes(b.sample))return res.status(403).json({error:'sample'});voice=b.sample}
   /* daily limits: per person and for everyone */
-  const ref=db.doc('aiUse/'+day());const key=u.uid;
-  const left=await db.runTransaction(async t=>{const s=await t.get(ref);const d=s.exists?s.data():{};const mine=(d.u&&d.u[key])||0,all=d.total||0;
-   if(!isAdmin&&(mine>=LIMIT[plan]||all>=LIMIT.all))return -1;t.set(ref,{total:all+1,u:{[key]:mine+1}},{merge:true});return LIMIT[plan]-mine-1});
+  /* one small doc per person per day + the day's total split over SHARDS docs,
+     so thousands of people starting a call at once never queue on a single document */
+  const D=day(),exp=Timestamp.fromMillis(now+3*864e5);
+  const mineRef=db.doc('aiUse/'+D+'/u/'+u.uid);
+  const shards=[...Array(SHARDS).keys()].map(i=>db.doc('aiUse/'+D+'/s/'+i));
+  const left=await withTimeout(db.runTransaction(async t=>{const[m,...ss]=await t.getAll(mineRef,...(isAdmin?[]:shards));
+   const mine=m.exists?(m.data().n||0):0,all=ss.reduce((a,x)=>a+(x.exists?(x.data().n||0):0),0);
+   if(!isAdmin&&(mine>=LIMIT[plan]||all>=LIMIT.all))return -1;
+   t.set(mineRef,{n:mine+1,exp},{merge:true});return LIMIT[plan]-mine-1}),8000);
+  if(left>=0)shards[Math.floor(Math.random()*SHARDS)].set({n:FieldValue.increment(1),exp},{merge:true}).catch(()=>{});
   if(left<0)return res.status(429).json({error:'limit',plan});
   const model=await mP;
   const lang=['eg','ar','en'].includes(b.lang)?b.lang:'eg';const system=SYS[lang]+RULES,maxMs=plan==='sub'?15*60e3:6*60e3;
-  const tok=await ai.authTokens.create({config:tokenConfig({now,model,voice,system,maxMs})});
+  const tok=await retry(()=>withTimeout(ai.authTokens.create({config:tokenConfig({now,model,voice,system,maxMs})}),10000));
   res.json({token:tok.name,model,voice,system,tools:TOOLS,left,plan,maxMs});
  }catch(e){console.error('balataAI',e&&e.message);res.status(500).json({error:'server'})}});

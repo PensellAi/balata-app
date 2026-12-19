@@ -106,6 +106,16 @@ service cloud.firestore {
         allow read: if rd(w);
         allow write: if can(w);
       }
+      // مهامك: مواعيد كل شخص بتاعته هو بس
+      match /tasks/{d} {
+        allow create: if can(w) && request.resource.data.by == em()
+          && request.resource.data.title is string && request.resource.data.title.size() <= 80
+          && request.resource.data.get('note', '') is string && request.resource.data.get('note', '').size() <= 200;
+        allow read: if rd(w) && resource.data.by == em();
+        allow delete: if can(w) && resource.data.by == em();
+        allow update: if can(w) && resource.data.by == em() && request.resource.data.by == em()
+          && request.resource.data.title is string && request.resource.data.title.size() <= 80;
+      }
       match /tx/{d} {
         allow create: if can(w) && request.resource.data.by == em();
         allow read: if rd(w) && resource.data.by == em();
@@ -196,6 +206,20 @@ service cloud.firestore {
     }
 
     // تقييم ورسايل العملا: العميل بيبعت بس، والمدير بس اللي يقرا
+    // أخطاء التطبيق: أي مستخدم داخل يبلّغ عن خطأ حصل عنده، والمدير بس يقراها. بتتمسح لوحدها بعد 14 يوم (exp)
+    match /errors/{id} {
+      allow create: if signedIn() && request.resource.data.uid == request.auth.uid
+        && request.resource.data.keys().hasOnly(['uid', 'msg', 'stack', 'v', 'ua', 'view', 'at', 'exp'])
+        && request.resource.data.msg is string && request.resource.data.msg.size() <= 300
+        && request.resource.data.stack is string && request.resource.data.stack.size() <= 1500
+        && request.resource.data.v is string && request.resource.data.v.size() <= 10
+        && request.resource.data.ua is string && request.resource.data.ua.size() <= 200
+        && request.resource.data.view is string && request.resource.data.view.size() <= 20
+        && request.resource.data.at == request.time
+        && request.resource.data.exp is timestamp && request.resource.data.exp < request.time + duration.value(15, 'd');
+      allow read, delete: if admin();
+    }
+
     match /feedback/{id} {
       allow create: if signedIn() && request.resource.data.uid == request.auth.uid
         && request.resource.data.keys().hasOnly(['uid', 'email', 'wid', 'stars', 'kind', 'msg', 'app', 'done', 'at'])
