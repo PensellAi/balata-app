@@ -119,8 +119,11 @@ exports.balataAI=onRequest({region:'europe-west1',secrets:[KEY],cors:ORIGINS,mem
   const D=day(),exp=Timestamp.fromMillis(now+3*864e5);
   const mineRef=db.doc('aiUse/'+D+'/u/'+u.uid);
   const shards=[...Array(SHARDS).keys()].map(i=>db.doc('aiUse/'+D+'/s/'+i));
-  const left=await withTimeout(db.runTransaction(async t=>{const[m,...ss]=await t.getAll(mineRef,...(isAdmin?[]:shards));
-   const mine=m.exists?(m.data().n||0):0,all=ss.reduce((a,x)=>a+(x.exists?(x.data().n||0):0),0);
+  /* the day's total is read outside the transaction (a few seconds stale is fine for a cap of 1500),
+     so the transaction locks only this person's own doc and nobody waits for anybody else */
+  const all=isAdmin?0:(await withTimeout(db.getAll(...shards),5000)).reduce((a,x)=>a+(x.exists?(x.data().n||0):0),0);
+  const left=await withTimeout(db.runTransaction(async t=>{const m=await t.get(mineRef);
+   const mine=m.exists?(m.data().n||0):0;
    if(!isAdmin&&(mine>=LIMIT[plan]||all>=LIMIT.all))return -1;
    t.set(mineRef,{n:mine+1,exp},{merge:true});return LIMIT[plan]-mine-1}),8000);
   if(left>=0)shards[Math.floor(Math.random()*SHARDS)].set({n:FieldValue.increment(1),exp},{merge:true}).catch(()=>{});
